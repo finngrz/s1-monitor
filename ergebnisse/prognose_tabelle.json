@@ -1,9 +1,9 @@
 {
- "erzeugt_utc": "2026-11-28T06:51:35+00:00",
- "tage": 20,
+ "erzeugt_utc": "2026-11-29T04:54:27+00:00",
+ "tage": 21,
  "erster_tag": "2026-11-02",
- "letzter_tag": "2026-11-27",
- "abfahrten": 159331,
+ "letzter_tag": "2026-11-28",
+ "abfahrten": 159332,
  "regeln": {
   "vorlaeufe_min": [
    0,
@@ -30,110 +30,110 @@
   "min_faelle": 30
  },
  "guete": {
-  "lern_tage": 18,
+  "lern_tage": 19,
   "pruef_tage": 2,
   "je_vorlauf": [
    {
     "vorlauf": 0,
-    "n": 15197,
-    "abw_app_min": 3.38,
-    "abw_prognose_min": 2.74,
+    "n": 7922,
+    "abw_app_min": 2.26,
+    "abw_prognose_min": 1.9,
     "warnung_app": {
-     "erkannt": 0.382,
-     "berechtigt": 0.964
+     "erkannt": 0.428,
+     "berechtigt": 0.945
     },
     "warnung_prognose": {
-     "erkannt": 0.692,
-     "berechtigt": 0.602
+     "erkannt": 0.843,
+     "berechtigt": 0.547
     }
    },
    {
     "vorlauf": 5,
-    "n": 15197,
-    "abw_app_min": 3.83,
-    "abw_prognose_min": 2.93,
+    "n": 7922,
+    "abw_app_min": 2.72,
+    "abw_prognose_min": 2.11,
     "warnung_app": {
-     "erkannt": 0.263,
-     "berechtigt": 0.979
+     "erkannt": 0.27,
+     "berechtigt": 0.971
     },
     "warnung_prognose": {
-     "erkannt": 0.705,
-     "berechtigt": 0.552
+     "erkannt": 0.865,
+     "berechtigt": 0.493
     }
    },
    {
     "vorlauf": 10,
-    "n": 15197,
-    "abw_app_min": 4.15,
-    "abw_prognose_min": 3.08,
+    "n": 7922,
+    "abw_app_min": 3.03,
+    "abw_prognose_min": 2.28,
     "warnung_app": {
-     "erkannt": 0.185,
-     "berechtigt": 0.981
+     "erkannt": 0.167,
+     "berechtigt": 0.979
     },
     "warnung_prognose": {
-     "erkannt": 0.66,
-     "berechtigt": 0.566
+     "erkannt": 0.812,
+     "berechtigt": 0.511
     }
    },
    {
     "vorlauf": 15,
-    "n": 15197,
-    "abw_app_min": 4.39,
-    "abw_prognose_min": 3.2,
+    "n": 7922,
+    "abw_app_min": 3.26,
+    "abw_prognose_min": 2.42,
     "warnung_app": {
-     "erkannt": 0.123,
-     "berechtigt": 0.98
+     "erkannt": 0.092,
+     "berechtigt": 0.99
     },
     "warnung_prognose": {
-     "erkannt": 0.612,
-     "berechtigt": 0.566
+     "erkannt": 0.74,
+     "berechtigt": 0.508
     }
    },
    {
     "vorlauf": 20,
-    "n": 15197,
-    "abw_app_min": 4.55,
-    "abw_prognose_min": 3.32,
+    "n": 7922,
+    "abw_app_min": 3.4,
+    "abw_prognose_min": 2.55,
     "warnung_app": {
-     "erkannt": 0.083,
-     "berechtigt": 0.979
+     "erkannt": 0.054,
+     "berechtigt": 1.0
     },
     "warnung_prognose": {
-     "erkannt": 0.563,
-     "berechtigt": 0.554
+     "erkannt": 0.677,
+     "berechtigt": 0.497
     }
    },
    {
     "vorlauf": 30,
-    "n": 15197,
-    "abw_app_min": 4.77,
-    "abw_prognose_min": 3.55,
+    "n": 7922,
+    "abw_app_min": 3.57,
+    "abw_prognose_min": 2.76,
     "warnung_app": {
-     "erkannt": 0.033,
-     "berechtigt": 0.954
+     "erkannt": 0.017,
+     "berechtigt": 1.0
     },
     "warnung_prognose": {
-     "erkannt": 0.495,
-     "berechtigt": 0.516
+     "erkannt": 0.595,
+     "berechtigt": 0.466
     }
    }
   ]
  },
  "bewertung": {
   "tage": 7,
-  "von": "2026-11-19",
-  "bis": "2026-11-27",
-  "abfahrten": 54441,
-  "abw_app": 3.507,
-  "abw_prognose": 2.552,
-  "bias_app": 3.501,
-  "bias_prognose": 0.021,
-  "treffer2_app": 0.512,
-  "treffer2_prognose": 0.568,
-  "in_spanne": 0.779,
-  "warn_app_erkannt": 0.143,
-  "warn_prognose_erkannt": 0.527,
-  "warn_prognose_berechtigt": 0.664
+  "von": "2026-11-20",
+  "bis": "2026-11-28",
+  "abfahrten": 46506,
+  "abw_app": 3.518,
+  "abw_prognose": 2.58,
+  "bias_app": 3.513,
+  "bias_prognose": 0.059,
+  "treffer2_app": 0.515,
+  "treffer2_prognose": 0.569,
+  "in_spanne": 0.776,
+  "warn_app_erkannt": 0.154,
+  "warn_prognose_erkannt": 0.53,
+  "warn_prognose_berechtigt": 0.659
  },
  "zellen": {
   "start|0|0|*": {
@@ -347,7 +347,7 @@
    "anteil_ab5": 0.313
   },
   "unterwegs|0|0|*": {
-   "n": 86774,
+   "n": 86775,
    "erwartet": 2.4,
    "von": 0.0,
    "bis": 4.0,
@@ -368,7 +368,7 @@
    "anteil_ab5": 0.289
   },
   "unterwegs|0|0|<1": {
-   "n": 17775,
+   "n": 17776,
    "erwartet": 1.2,
    "von": 0.0,
    "bis": 2.0,
@@ -501,7 +501,7 @@
    "anteil_ab5": 0.999
   },
   "unterwegs|5|0|*": {
-   "n": 105085,
+   "n": 105086,
    "erwartet": 2.8,
    "von": 0.0,
    "bis": 4.0,
@@ -522,7 +522,7 @@
    "anteil_ab5": 0.342
   },
   "unterwegs|5|0|<1": {
-   "n": 18711,
+   "n": 18712,
    "erwartet": 1.4,
    "von": 0.0,
    "bis": 2.0,
@@ -648,14 +648,14 @@
    "anteil_ab5": 0.997
   },
   "unterwegs|10|0|*": {
-   "n": 118897,
+   "n": 118898,
    "erwartet": 3.2,
    "von": 0.0,
    "bis": 5.0,
    "anteil_ab5": 0.234
   },
   "unterwegs|10|0|1-3": {
-   "n": 64413,
+   "n": 64414,
    "erwartet": 2.7,
    "von": 0.0,
    "bis": 4.0,
@@ -795,14 +795,14 @@
    "anteil_ab5": 0.998
   },
   "unterwegs|15|0|*": {
-   "n": 129440,
+   "n": 129441,
    "erwartet": 3.5,
    "von": 0.0,
    "bis": 5.0,
    "anteil_ab5": 0.268
   },
   "unterwegs|15|0|1-3": {
-   "n": 69298,
+   "n": 69299,
    "erwartet": 2.9,
    "von": 0.0,
    "bis": 5.0,
@@ -942,14 +942,14 @@
    "anteil_ab5": 0.998
   },
   "unterwegs|20|0|*": {
-   "n": 137105,
+   "n": 137106,
    "erwartet": 3.7,
    "von": 0.0,
    "bis": 6.0,
    "anteil_ab5": 0.294
   },
   "unterwegs|20|0|1-3": {
-   "n": 72471,
+   "n": 72472,
    "erwartet": 3.1,
    "von": 0.0,
    "bis": 5.0,
@@ -1089,7 +1089,7 @@
    "anteil_ab5": 0.997
   },
   "unterwegs|30|0|*": {
-   "n": 147506,
+   "n": 147507,
    "erwartet": 4.0,
    "von": 1.0,
    "bis": 6.0,
@@ -1110,7 +1110,7 @@
    "anteil_ab5": 0.479
   },
   "unterwegs|30|0|<1": {
-   "n": 20899,
+   "n": 20900,
    "erwartet": 2.3,
    "von": 0.0,
    "bis": 4.0,
@@ -1600,7 +1600,7 @@
    "anteil_ab5": 0.313
   },
   "unterwegs|0|*|*": {
-   "n": 154439,
+   "n": 154440,
    "erwartet": 4.3,
    "von": 1.0,
    "bis": 7.0,
@@ -1621,7 +1621,7 @@
    "anteil_ab5": 0.565
   },
   "unterwegs|0|*|<1": {
-   "n": 19505,
+   "n": 19506,
    "erwartet": 1.4,
    "von": 0.0,
    "bis": 2.0,
@@ -1635,7 +1635,7 @@
    "anteil_ab5": 0.797
   },
   "unterwegs|5|*|*": {
-   "n": 154439,
+   "n": 154440,
    "erwartet": 4.3,
    "von": 1.0,
    "bis": 7.0,
@@ -1656,7 +1656,7 @@
    "anteil_ab5": 0.556
   },
   "unterwegs|5|*|<1": {
-   "n": 19576,
+   "n": 19577,
    "erwartet": 1.6,
    "von": 0.0,
    "bis": 3.0,
@@ -1670,14 +1670,14 @@
    "anteil_ab5": 0.776
   },
   "unterwegs|10|*|*": {
-   "n": 154439,
+   "n": 154440,
    "erwartet": 4.3,
    "von": 1.0,
    "bis": 7.0,
    "anteil_ab5": 0.354
   },
   "unterwegs|10|*|1-3": {
-   "n": 77179,
+   "n": 77180,
    "erwartet": 3.2,
    "von": 1.0,
    "bis": 5.0,
@@ -1705,14 +1705,14 @@
    "anteil_ab5": 0.756
   },
   "unterwegs|15|*|*": {
-   "n": 154439,
+   "n": 154440,
    "erwartet": 4.3,
    "von": 1.0,
    "bis": 7.0,
    "anteil_ab5": 0.354
   },
   "unterwegs|15|*|1-3": {
-   "n": 77379,
+   "n": 77380,
    "erwartet": 3.3,
    "von": 1.0,
    "bis": 5.0,
@@ -1740,14 +1740,14 @@
    "anteil_ab5": 0.733
   },
   "unterwegs|20|*|*": {
-   "n": 154439,
+   "n": 154440,
    "erwartet": 4.3,
    "von": 1.0,
    "bis": 7.0,
    "anteil_ab5": 0.354
   },
   "unterwegs|20|*|1-3": {
-   "n": 77521,
+   "n": 77522,
    "erwartet": 3.4,
    "von": 1.0,
    "bis": 5.0,
@@ -1775,7 +1775,7 @@
    "anteil_ab5": 0.708
   },
   "unterwegs|30|*|*": {
-   "n": 154439,
+   "n": 154440,
    "erwartet": 4.3,
    "von": 1.0,
    "bis": 7.0,
@@ -1796,7 +1796,7 @@
    "anteil_ab5": 0.511
   },
   "unterwegs|30|*|<1": {
-   "n": 20978,
+   "n": 20979,
    "erwartet": 2.3,
    "von": 0.0,
    "bis": 4.0,
