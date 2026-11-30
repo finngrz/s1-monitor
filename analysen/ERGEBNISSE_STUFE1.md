@@ -1,12 +1,12 @@
 # Ergebnisse Stufe 1: Fahrplan-Analysen
 
-Automatisch erzeugt am 23.11.2026 aus dem hvv-Soll-Fahrplan (gültig 20261002–20261212, Prüfsumme 2618dc1589da). **Alle Zahlen sind Plan-Werte ohne Verspätungen.** Was davon in der Realität ankommt, zeigt erst die Echtzeit-Erhebung ab Stufe 2.
+Automatisch erzeugt am 30.11.2026 aus dem hvv-Soll-Fahrplan (gültig 20260408–20261212, Prüfsumme 9db61887ca98). **Alle Zahlen sind Plan-Werte ohne Verspätungen.** Was davon in der Realität ankommt, zeigt erst die Echtzeit-Erhebung ab Stufe 2.
 
-Untersuchte Stichtage (typischer Fahrplan, kein Feiertag oder Sonderfahrplan): Werktag = Dienstag, 03.11.2026, Samstag = Samstag, 07.11.2026, Sonntag = Sonntag, 08.11.2026.
+Untersuchte Stichtage (typischer Fahrplan, kein Feiertag oder Sonderfahrplan): Werktag = Dienstag, 14.04.2026, Samstag = Samstag, 09.05.2026, Sonntag = Sonntag, 10.05.2026.
 
 ## F1: Warum dauert Stadthausbrücke → Poppenbüttel mal länger, mal kürzer?
 
-**Kurz:** Laut Plan dauert die direkte Fahrt am Dienstag, 03.11.2026 entweder **34 oder 36 Minuten**. Der Unterschied entsteht fast vollständig beim **Halt in Ohlsdorf**: Die längeren Fahrten stehen dort im Schnitt 2,9 Minuten, die kürzeren nur 1,0 Minuten.
+**Kurz:** Laut Plan dauert die direkte Fahrt am Dienstag, 14.04.2026 entweder **34 oder 36 Minuten**. Der Unterschied entsteht fast vollständig beim **Halt in Ohlsdorf**: Die längeren Fahrten stehen dort im Schnitt 2,9 Minuten, die kürzeren nur 1,0 Minuten.
 
 - 116 Fahrten brauchen 36 Minuten, 30 Fahrten (21 %) brauchen 34 Minuten.
 - Die 34-Minuten-Fahrten starten nur in diesen Zeitfenstern: 07:25–08:55, 15:15–18:25.
@@ -73,13 +73,13 @@ Insgesamt liegen 48 % dieser Verbindungen besser als bei zufälliger Lage.
 | Barmbek | 18 | Hauptbahnhof/ZOB | Richtung Poppenbüttel/Flughafen | 10 min | 9,2 min | 7,5 min | 4,2 min (-5 min) | 5,0 min |
 | Ohlsdorf | 179 | S Poppenbüttel (Wentzelplatz) | Richtung Innenstadt/Wedel | 20 min | 15,1 min | 12,7 min | 10,2 min (+4 min) | 4,9 min |
 | Barmbek | 171 | Thomas-Mann-Straße | Richtung Innenstadt/Wedel | 20 min | 15,1 min | 12,6 min | 10,4 min (-8 min) | 4,8 min |
+| Berliner Tor | 554 | Jungestraße | Richtung Poppenbüttel/Flughafen | 20 min | 13,7 min | 11,4 min | 9,1 min (+1 min) | 4,6 min |
 | Ohlsdorf | 179 | U Borgweg | Richtung Poppenbüttel/Flughafen | 20 min | 13,6 min | 12,9 min | 9,5 min (+3 min) | 4,1 min |
 | Barmbek | 17 | U Feldstraße | Richtung Innenstadt/Wedel | 10 min | 8,8 min | 7,5 min | 4,8 min (-7 min) | 4,1 min |
 | Barmbek | 277 | U S Barmbek | Richtung Poppenbüttel/Flughafen | 20 min | 11,4 min | 10,2 min | 7,4 min (+5 min) | 4,0 min |
+| Berliner Tor | 554 | S Veddel | Richtung Poppenbüttel/Flughafen | 20 min | 13,6 min | 11,7 min | 9,6 min (-8 min) | 4,0 min |
 | Barmbek | 17 | U Feldstraße | Richtung Poppenbüttel/Flughafen | 10 min | 8,2 min | 7,5 min | 4,2 min (-4 min) | 4,0 min |
-| Berliner Tor | 554 | Jungestraße | Richtung Poppenbüttel/Flughafen | 20 min | 12,9 min | 11,4 min | 8,9 min (-7 min) | 4,0 min |
 | Barmbek | 37 | Im Grünen Grunde | Richtung Innenstadt/Wedel | 10 min | 9,1 min | 7,5 min | 5,1 min (+6 min) | 4,0 min |
-| Barmbek | 171 | Thomas-Mann-Straße | Richtung Poppenbüttel/Flughafen | 20 min | 13,6 min | 12,6 min | 9,8 min (+5 min) | 3,8 min |
 
 Alle Verbindungen in beide Umsteigerichtungen: [f7_anschluesse_werktag.csv](../ergebnisse/analysen/f7_anschluesse_werktag.csv).
 
