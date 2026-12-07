@@ -1,15 +1,15 @@
 {
-  "dateiname": "Upload__hvv_Rohdaten_GTFS_Fpl_20260408.ZIP",
-  "sha256": "9db61887ca9834522c8320ec125130187b922e5f30f1f844eb363ebcf8fc99d3",
-  "gueltig_von": "20260408",
-  "gueltig_bis": "20261212",
+  "dateiname": "Upload__hvv_Rohdaten_GTFS_Fpl_20261120_UeF.ZIP",
+  "sha256": "a80555eef8500785ed8ab36963d0f2ca21b7c1e1db86337b17bcbf7ae9e66216",
+  "gueltig_von": "20261120",
+  "gueltig_bis": "20271211",
   "quellenvermerk": "Datenquelle: Hamburger Verkehrsverbund GmbH (hvv), Transparenzportal Hamburg",
   "lizenz": "Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)",
   "zeilen": {
-    "s1_halte": 51949,
-    "knoten_bus": 20332,
-    "verkehrstage": 14383,
-    "tage": 249,
-    "s1_fahrten": 3587
+    "s1_halte": 46197,
+    "knoten_bus": 26849,
+    "verkehrstage": 15259,
+    "tage": 387,
+    "s1_fahrten": 2544
   }
 }
