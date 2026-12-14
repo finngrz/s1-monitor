@@ -1,8 +1,8 @@
 # Ergebnisse Stufe 1: Fahrplan-Analysen
 
-Automatisch erzeugt am 07.12.2026 aus dem hvv-Soll-Fahrplan (gültig 20261120–20271211, Prüfsumme a80555eef850). **Alle Zahlen sind Plan-Werte ohne Verspätungen.** Was davon in der Realität ankommt, zeigt erst die Echtzeit-Erhebung ab Stufe 2.
+Automatisch erzeugt am 14.12.2026 aus dem hvv-Soll-Fahrplan (gültig 20261120–20271211, Prüfsumme a80555eef850). **Alle Zahlen sind Plan-Werte ohne Verspätungen.** Was davon in der Realität ankommt, zeigt erst die Echtzeit-Erhebung ab Stufe 2.
 
-Untersuchte Stichtage (typischer Fahrplan, kein Feiertag oder Sonderfahrplan): Werktag = Dienstag, 15.12.2026, Samstag = Samstag, 19.12.2026, Sonntag = Sonntag, 13.12.2026.
+Untersuchte Stichtage (typischer Fahrplan, kein Feiertag oder Sonderfahrplan): Werktag = Dienstag, 15.12.2026, Samstag = Samstag, 19.12.2026, Sonntag = Sonntag, 20.12.2026.
 
 ## F1: Warum dauert Stadthausbrücke → Poppenbüttel mal länger, mal kürzer?
 
