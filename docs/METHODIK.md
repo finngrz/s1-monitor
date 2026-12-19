@@ -1,6 +1,6 @@
 # Methodik
 
-Version 0.9 · Stand 05.11.2026
+Version 1.0 · Stand 19.12.2026
 
 Grundsatz: Rohdaten werden unverändert gespeichert. Alle Definitionen werden erst bei der
 Auswertung angewendet und können daher geändert werden, ohne Daten zu verlieren. Jede
@@ -195,6 +195,37 @@ Spanne. Schwächen: an stark gestörten Tagen bleibt die Prognose zu optimistisc
 ab Startbahnhof (Poppenbüttel) kein Vorteil gegenüber der App. Änderungen an der Berechnung werden nur
 übernommen, wenn sie in dieser Bewertung über mehrere Wochen besser abschneiden.
 
+**S1 seit 13.12.2026: Umstieg in Ohlsdorf (laut hvv bis vrsl. 2028).** Zwischen Ohlsdorf und Poppenbüttel
+pendelt ein eigener Zug; der zusätzliche 5-Minuten-Takt Hasselbrook–Poppenbüttel entfällt; zum Flughafen fahren
+weiter direkte Züge. Das ist der neue Regelbetrieb (keine Sonderlage). Anpassungen (Endstand-Versionen 6–8):
+- *Startabfahrten aus der Herkunft des Zuges* (Schnittstelle `line.origin`) statt fester Liste. Startabfahrten
+  (Wedel, Poppenbüttel, Flughafen, seit 13.12. auch Ohlsdorf Richtung Poppenbüttel sowie Kurzläufer ab
+  Blankenese, Hasselbrook, Altona) gehen nicht in die Pünktlichkeit und die Lage der Linie ein; als
+  tatsächliche Verspätung gilt die am nächsten Halt.
+- *Soll-Minutensprung:* Die Schnittstelle meldet die Soll-Zeit derselben Abfahrt gelegentlich eine Minute
+  später (rund 3 % der Einträge, meist einmalig und ohne Verspätungswert). Gleiche Station, Richtung und
+  Ziel mit einer Minute Abstand gelten als dieselbe Abfahrt.
+- *Ohlsdorf:* Pendelzug und Flughafen-Zug fahren dort oft in derselben Minute ab und sind zwei Fahrten
+  (vorher wurden solche Einträge als Doppelmeldung eines gekoppelten Zuges zusammengefasst).
+
+**Umstieg in Ohlsdorf (Auswertung ab 13.12.2026):** Je Ankunft in Ohlsdorf (Abfahrt am Halt davor plus
+Plan-Fahrzeit aus dem Soll-Fahrplan; die Schnittstelle liefert keine Ankünfte) der planmäßige Anschluss
+(erste Abfahrt laut Plan ≥ Ankunft laut Plan + Mindest-Umstiegszeit) und der tatsächliche Anschluss (erste
+tatsächliche Abfahrt ≥ tatsächliche Ankunft + Umstiegszeit), für 1, 2 und 3 Minuten Umstiegszeit.
+Kennzahlen: Wartezeit laut Plan und tatsächlich, Anteil verpasster planmäßiger Anschlüsse, um wie viel
+später als geplant man Ohlsdorf verlässt. Planmäßige Wartezeiten über 30 Minuten (Betriebspause) zählen
+nicht. Befund Soll-Fahrplan (Werktag 17.12.): Der Anschlusszug Richtung Stadt fährt bei 96 von 103
+Pendelzug-Ankünften 30 Sekunden nach der Ankunft ab, der Pendelzug nach Poppenbüttel bei 94 von 111
+Ankünften aus der Stadt 54 Sekunden nach der Ankunft. Erste Messung 13.–18.12. (2 min Umstiegszeit):
+Wartezeit im Schnitt rund 9 Minuten in beide Richtungen; Richtung Poppenbüttel wird der planmäßige
+Anschluss bei 12 % verpasst (bei 1 min Umstiegszeit 65 %), weil die Züge aus der Stadt verspätet
+ankommen und der Pendelzug pünktlich abfährt. Ob Anschlüsse aufeinander warten, ist nicht bekannt.
+
+Die Live-Seite zeigt für Strecken zwischen dem Poppenbüttel-Ast und Stadt/Flughafen Verbindungen mit
+Umstieg in Ohlsdorf: erster Anschluss, der nach erwarteter Ankunft plus einstellbarer Mindest-
+Umstiegszeit erwartet abfährt; „sicher“, wenn es auch im ungünstigen Fall (oberes Ende der Spanne des
+Zubringers, unteres Ende des Anschlusses) reicht, sonst „knapp“.
+
 **Freie Streckenwahl (ab 05.11.2026):** Der Live-Stand enthält die nächsten 60 Minuten für alle
 Stationen und beide Richtungen; die Seite filtert im Browser auf Züge, die vom gewählten Start bis zum
 Ziel fahren (Zuglauf aus dem Ziel des Zuges, Äste Poppenbüttel und Flughafen getrennt). Die Ankunft
@@ -225,6 +256,7 @@ Passwort ist nur für den privaten Gebrauch bestimmt.
 | Datum | Version | Änderung |
 | --- | --- | --- |
 | 05.11.2026 | 0.9 | Flattern der Schnittstelle erkannt und bereinigt (Endstand Version 4); Poppenbüttel-Teil geprüft; freie Streckenwahl |
+| 19.12.2026 | 1.0 | Fahrplanwechsel 13.12.: Startabfahrten aus Zugherkunft, Soll-Minutensprung, Ohlsdorf-Trennung (Endstand 6–8); Umstiegs-Auswertung Ohlsdorf; Live-Seite mit Umstieg |
 | 03.11.2026 | 0.8 | Live-Seite mit Kurzfrist-Prognose; Endstand Version 3 (Prognose-Merkmale) |
 | 03.11.2026 | 0.7 | Stunden mit > 25 % ohne Echtzeit ausgeschlossen; Alarm im Gesundheits-Check; Ursachenanalyse |
 | 02.11.2026 | 0.6 | Rückblick 30 statt 10 Minuten (D1); Analyse fehlender Echtzeit |

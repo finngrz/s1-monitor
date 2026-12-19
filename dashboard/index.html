@@ -124,6 +124,13 @@
       </div>
       <div class="diagramm"><canvas id="c-176" role="img" aria-label="Verteilung der Wartezeit auf den Bus 176"></canvas></div>
     </section>
+    <section class="karte" id="umstieg-karte" hidden>
+      <h2>Umstieg in Ohlsdorf (seit 13.12.2026)</h2>
+      <p class="erk">Seit dem Fahrplanwechsel pendelt zwischen Ohlsdorf und Poppenbüttel ein eigener Zug. Für jede Ankunft in Ohlsdorf: Wie lange wartet man laut Fahrplan und tatsächlich auf den Anschluss, wie oft wird der planmäßige Anschluss verpasst, und um wie viel später als geplant kommt man aus Ohlsdorf weg? Ankunft geschätzt aus der Abfahrt am Halt davor plus Plan-Fahrzeit. Mindest-Umstiegszeit:
+        <select id="umstieg-min" aria-label="Mindest-Umstiegszeit"><option value="1">1 min</option><option value="2" selected>2 min</option><option value="3">3 min</option></select></p>
+      <div style="overflow-x:auto"><table id="t-umstieg"></table></div>
+      <p class="fazit" id="umstieg-text"></p>
+    </section>
   </div>
 
   <section class="karte">
@@ -284,6 +291,8 @@ function zeichnen() {
   $("k-prognose").textContent = fmtP(ph / pn);
   $("prognose-text").textContent = pn ? `Im Schnitt lag die tatsächliche Verspätung ${Math.round(ps / pn)} Sekunden über der letzten Anzeige; bei ${fmtP(ph2 / pn)} um 2 Minuten oder mehr (${fmtZ(pn)} Abfahrten).` : "Noch keine Daten.";
 
+  umstieg(e, grenze);
+
   // Pendelweg
   const ap = X.pendel.ankunft_poppenbuettel;
   const kp = kennzahlen(summe(ap, (i) => ap.datum[i] >= grenze && tageszeitPasst(STUNDE_ZU_ABSCHNITT(ap.stunde[i]), e.tageszeit)), e);
@@ -302,6 +311,24 @@ function zeichnen() {
   ], { plugins: { legend: { display: false }, tooltip: { callbacks: { title: (c) => c[0].label + " min warten", label: (c) => fmtP(c.parsed.y) + " der Ankünfte" } } },
        scales: Object.assign({ x: { grid: { display: false }, ticks: { color: css("--leise") }, title: { display: true, text: "Minuten bis zur Abfahrt des 176ers", color: css("--leise") } } },
                              { y: { grid: { color: css("--raster") }, ticks: { color: css("--leise"), callback: (v) => Math.round(v * 100) + " %" } } }) });
+}
+
+function umstieg(e, grenze) {
+  const u = X.umstieg;
+  $("umstieg-karte").hidden = !(u && u.n && u.n.length);
+  if (!u || !u.n || !u.n.length) return;
+  const m = +$("umstieg-min").value, sum = {};
+  for (let i = 0; i < u.n.length; i++) {
+    if (u.umstieg_min[i] !== m || u.datum[i] < grenze || !tageszeitPasst(u.abschnitt[i], e.tageszeit)) continue;
+    const r = (sum[u.richtung[i]] ||= { n: 0, wp: 0, wi: 0, v: 0, l: 0, l5: 0, w10: 0 });
+    r.n += u.n[i]; r.wp += u.warte_plan[i]; r.wi += u.warte_ist[i]; r.v += u.verpasst[i]; r.l += u.verlust[i]; r.l5 += u.verlust_ab5[i]; r.w10 += u.warte_ab10[i];
+  }
+  const min = (x) => isFinite(x) ? x.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " min" : "–";
+  const name = { stadt: "Poppenbüttel → Stadt (Pendelzug → S1)", poppenbuettel: "Stadt → Poppenbüttel (S1 → Pendelzug)" };
+  $("t-umstieg").innerHTML = "<tr><th>Richtung</th><th>Umstiege</th><th>Ø Wartezeit laut Plan</th><th>Ø Wartezeit tatsächlich</th><th>10+ min gewartet</th><th>planmäßiger Anschluss verpasst</th><th>Ø später weg als geplant</th><th>5+ min später weg</th></tr>"
+    + ["stadt", "poppenbuettel"].filter((k) => sum[k]).map((k) => { const r = sum[k];
+      return `<tr><td>${name[k]}</td><td>${fmtZ(r.n)}</td><td>${min(r.wp / r.n)}</td><td>${min(r.wi / r.n)}</td><td>${fmtP(r.w10 / r.n)}</td><td>${fmtP(r.v / r.n)}</td><td>${min(r.l / r.n)}</td><td>${fmtP(r.l5 / r.n)}</td></tr>`; }).join("");
+  $("umstieg-text").textContent = "Laut Fahrplan fahren die Anschlüsse in Ohlsdorf meist 30 bis 60 Sekunden nach der Ankunft ab. Mit einer realistischen Umstiegszeit ist der planmäßige Anschluss deshalb oft schon der Zug danach; das zeigt die planmäßige Wartezeit.";
 }
 
 function qualitaet() {
@@ -329,7 +356,7 @@ fetch("daten/kennzahlen.json", { cache: "no-store" }).then((r) => r.json()).then
   qualitaet();
   datenlage();
   zeichnen();
-  ["schwelle", "ausfaelle", "luecken", "zeitraum", "tageszeit", "richtung"].forEach((id) => $(id).addEventListener("input", zeichnen));
+  ["schwelle", "ausfaelle", "luecken", "zeitraum", "tageszeit", "richtung", "umstieg-min"].forEach((id) => $(id).addEventListener("input", zeichnen));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", zeichnen);
 }).catch(() => { $("banner").textContent = "Die Daten konnten nicht geladen werden."; });
 </script>

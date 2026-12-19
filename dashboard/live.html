@@ -67,6 +67,14 @@
   .chip.aktiv { border-color: var(--s1); color: var(--s1); font-weight: 600; }
   .chip .weg { margin-left: 6px; color: var(--leise); }
   .an { font-size: 13px; }
+  tr.mit-umstieg td { border-bottom: none; }
+  tr.umstieg-zeile td { border-top: none; padding-top: 0; }
+  .umstieg { font-size: 13px; color: var(--leise); }
+  .umstieg-einstellung { margin: 0 0 6px; }
+  .umstieg-einstellung select { font: inherit; padding: 2px 4px; border-radius: 6px; border: 1px solid var(--rand); background: var(--bg); color: var(--text); }
+  .chip-status { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 0 7px; margin-left: 4px; }
+  .chip-status.sicher { background: var(--gruen-bg); color: var(--gruen); }
+  .chip-status.knapp { background: var(--gelb-bg); color: var(--gelb); }
   .an b { font-size: 15px; }
   .i { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0;
        margin-left: 4px; border-radius: 50%; border: 1px solid var(--leise); background: transparent; color: var(--leise);
@@ -260,22 +268,69 @@ const sekunden = (halte) => halte.slice(1).reduce((s, h, k) => s + (F.segment_s[
 const anSekunden = (halte) => sekunden(halte.slice(0, -1)) + ((F.segment_an_s || {})[halte[halte.length - 2] + "|" + halte[halte.length - 1]] ?? F.segment_s[halte[halte.length - 2] + "|" + halte[halte.length - 1]] ?? 120);
 const hhmm = (d) => d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 
+const enden = (ziele) => (ziele || "").split(/ \| | \/ /).map((z) => z.trim()).filter(Boolean);
+const stationsliste = (d, st, g) => (((d.stationen || {})[st] || {})[g]) || [];
+const zeitMs = (x) => new Date(x[10]).getTime();
+
 function ankunft(d, p, eintrag) {
-  const ab = new Date(eintrag[10]), ziel = p.halte[p.halte.length - 1];
-  // Zug am Ziel (bzw. am letzten Halt davor, wenn das Ziel Endstation ist) in den Live-Daten wiederfinden
+  const ab = new Date(eintrag[10]), ziel = p.halte[p.halte.length - 1], eigene = enden(eintrag[9]);
+  // Denselben Zug am Ziel (bzw. am letzten Halt davor) in den Live-Daten wiederfinden: Planzeit passt
+  // auf ±2 Minuten und der Zug fährt zum selben Endziel. Endet der Zug am Ziel, hat er dort keine Abfahrt.
   for (const k of [p.halte.length - 1, p.halte.length - 2]) {
     if (k < 1) break;
-    const halt = p.halte[k], liste = ((d.stationen[halt] || {})[p.g]) || [];
+    const halt = p.halte[k];
+    if (eigene.includes(halt)) continue;
+    const liste = stationsliste(d, halt, p.g).filter((x) => enden(x[9]).some((z) => eigene.includes(z)));
     const geplant = ab.getTime() + sekunden(p.halte.slice(0, k + 1)) * 1000;
-    // nächstgelegene Planzeit innerhalb von 2 Minuten (zur Hauptverkehrszeit fahren die Züge im 4-/6-Minuten-Wechsel)
     let treffer = null, best = 2 * 60000 + 1;
-    for (const x of liste) { const abw = Math.abs(new Date(x[10]) - geplant); if (abw < best) { best = abw; treffer = x; } }
+    for (const x of liste) { const abw = Math.abs(zeitMs(x) - geplant); if (abw < best) { best = abw; treffer = x; } }
     if (treffer) {
       const rest = (k === p.halte.length - 1 ? 0 : anSekunden(p.halte.slice(k))) * 1000 - (k === p.halte.length - 1 ? (F.haltezeit_s[ziel] || 0) * 1000 : 0);
-      return { plan: new Date(new Date(treffer[10]).getTime() + rest), erw: treffer[2], quelle: halt };
+      return { plan: new Date(zeitMs(treffer) + rest), erw: treffer[2], bis: treffer[4], quelle: halt };
     }
   }
-  return { plan: new Date(ab.getTime() + anSekunden(p.halte) * 1000), erw: eintrag[2], quelle: null };
+  return { plan: new Date(ab.getTime() + anSekunden(p.halte) * 1000), erw: eintrag[2], bis: eintrag[4], quelle: null };
+}
+
+// ---------------------------------------------------------------- Umstieg in Ohlsdorf (seit 13.12.2026)
+// Zwischen Ohlsdorf und Poppenbüttel pendelt ein eigener Zug. Wer vom Poppenbüttel-Ast in die Stadt oder
+// zum Flughafen will (oder umgekehrt), steigt in Ohlsdorf um.
+const UMSTIEG = "Ohlsdorf", UMSTIEG_SPEICHER = "s1live_umstieg";
+let umstiegMin = lesen(UMSTIEG_SPEICHER, 2);  // Fahrplan ist auf etwa 2 Minuten Umstieg ausgelegt
+function braucheUmstieg(start, ziel) {
+  if (start === UMSTIEG || ziel === UMSTIEG) return false;
+  return F.ast_poppenbuettel.includes(start) !== F.ast_poppenbuettel.includes(ziel);
+}
+const plusMin = (ms, min) => ms + Math.max(min || 0, 0) * 60000;
+
+function verbindungen(d, start, ziel) {
+  const opts = [], p = pfad(start, ziel);
+  if (!p.fehler) for (const x of stationsliste(d, start, p.g)) {
+    if (erreicht(x[9], start, ziel, p.g)) opts.push({ typ: "direkt", x, p, an: ankunft(d, p, x), anPlan: null, ab: zeitMs(x) });
+  }
+  if (braucheUmstieg(start, ziel)) {
+    const p1 = pfad(start, UMSTIEG), p2 = pfad(UMSTIEG, ziel), u = umstiegMin * 60000;
+    const anschluesse = stationsliste(d, UMSTIEG, p2.g).filter((y) => erreicht(y[9], UMSTIEG, ziel, p2.g));
+    const bekanntBis = anschluesse.length ? zeitMs(anschluesse[anschluesse.length - 1]) : 0;
+    for (const x of stationsliste(d, start, p1.g)) {
+      if (!erreicht(x[9], start, UMSTIEG, p1.g)) continue;
+      if (!p.fehler && erreicht(x[9], start, ziel, p.g)) continue;  // fährt durch: steht schon als direkt drin
+      const an1 = ankunft(d, p1, x);
+      const ankErw = plusMin(an1.plan.getTime(), an1.erw), ankSpaet = plusMin(an1.plan.getTime(), an1.bis ?? an1.erw);
+      // erster Anschluss, der nach erwarteter Ankunft plus Umstiegszeit erwartet abfährt
+      const x2 = anschluesse.find((y) => !y[8] && plusMin(zeitMs(y), y[2]) >= ankErw + u);
+      // der laut Fahrplan passende Anschluss (zum Vergleich: wird er verpasst?)
+      const geplant = anschluesse.find((y) => zeitMs(y) >= an1.plan.getTime() + u);
+      if (!x2) { opts.push({ typ: "umstieg", x, p: p1, an1, offen: ankErw + u > bekanntBis, ab: zeitMs(x) }); continue; }
+      const abErw2 = plusMin(zeitMs(x2), x2[2]), abFrueh2 = plusMin(zeitMs(x2), x2[3] ?? 0);
+      const an2 = ankunft(d, p2, x2);
+      opts.push({ typ: "umstieg", x, p: p1, an1, x2, p2, an2, ab: zeitMs(x),
+        status: ankSpaet + u <= abFrueh2 ? "sicher" : "knapp", puffer: Math.round((abErw2 - ankErw) / 60000),
+        verpasst: geplant && geplant !== x2 && zeitMs(geplant) < zeitMs(x2) ? geplant : null,
+        anPlan: geplant ? ankunft(d, p2, geplant).plan : an2.plan });
+    }
+  }
+  return opts.sort((a, b) => a.ab - b.ab).slice(0, 8);
 }
 
 // Prüft für Fahrten auf den Poppenbüttel-Ast, ob in Ohlsdorf wirklich ein Poppenbüttel-Teil angekündigt ist
@@ -303,30 +358,50 @@ function strecke(d) {
   const istFav = favoriten.some((f) => f[0] === wahl[0] && f[1] === wahl[1]);
   $("favoriten").innerHTML = favoriten.map((f, k) => `<button class="chip${f[0] === wahl[0] && f[1] === wahl[1] ? " aktiv" : ""}" data-fav="${k}">${kurz(f[0])} → ${kurz(f[1])}<span class="weg" data-weg="${k}" aria-label="Favorit entfernen">×</span></button>`).join("")
     + (istFav ? "" : `<button class="chip" id="merken">☆ Strecke merken</button>`);
-  const p = pfad(wahl[0], wahl[1]), ib = (k, n) => `<button class="i" data-info="${k}" aria-label="Erklärung: ${n}">i</button>`;
-  if (p.fehler) { $("ansichten").innerHTML = `<section class="karte"><p>${p.fehler}</p></section>`; return; }
-  const liste = (((d.stationen[wahl[0]] || {})[p.g]) || []).filter((x) => erreicht(x[9], wahl[0], wahl[1], p.g)).slice(0, 8);
+  const ib = (k, n) => `<button class="i" data-info="${k}" aria-label="Erklärung: ${n}">i</button>`;
+  if (wahl[0] === wahl[1]) { $("ansichten").innerHTML = `<section class="karte"><p>Bitte zwei verschiedene Stationen wählen.</p></section>`; return; }
+  const umstieg = braucheUmstieg(wahl[0], wahl[1]);
+  const opts = verbindungen(d, wahl[0], wahl[1]);
   zeilenDaten = {};
-  const zeilen = liste.length ? liste.map((x, xi) => {
-    const o = { soll: hhmm(new Date(x[10])), app_min: x[1], erwartet_min: x[2], von_min: x[3], bis_min: x[4], anteil_ab5: x[5], faelle: x[6], zelle: x[7], ausfall: !!x[8], lage_min: (d.lage_min || {})[lgZulauf(wahl[0], p.g)] };
+  const zeilen = opts.length ? opts.map((v, xi) => {
+    const x = v.x, g = v.p.g;
+    const o = { soll: hhmm(new Date(x[10])), app_min: x[1], erwartet_min: x[2], von_min: x[3], bis_min: x[4], anteil_ab5: x[5], faelle: x[6], zelle: x[7], ausfall: !!x[8], lage_min: (d.lage_min || {})[x[11] ? (g === "west" ? "ost" : "west") : g] };
     zeilenDaten["r-" + xi] = { station: wahl[0], x: o };
     const ampel = o.ausfall ? "ausfall" : o.erwartet_min < 3 ? "gruen" : o.erwartet_min < 6 ? "gelb" : "rot";
     const app = o.ausfall ? "fällt aus" : o.app_min == null ? "–" : minuten(o.app_min);
-    const abEtwa = hhmm(new Date(new Date(x[10]).getTime() + o.erwartet_min * 60000));
+    const abEtwa = hhmm(new Date(plusMin(zeitMs(x), o.erwartet_min)));
     const erw = o.ausfall ? "" : `<span class="erw">${minuten(o.erwartet_min)}</span><button class="i" data-abf="r-${xi}" aria-label="Grundlage dieser Erwartung">i</button>`
       + (o.erwartet_min > 0 ? `<div class="spanne">ab ≈ ${abEtwa}</div>` : "")
       + (o.von_min != null && o.bis_min > o.von_min ? `<div class="spanne">meist ${o.von_min}–${o.bis_min}</div>` : "");
-    const an = ankunft(d, p, x), ist = new Date(an.plan.getTime() + Math.max(an.erw || 0, 0) * 60000);
-    const anText = o.ausfall ? "" : an.erw > 0 ? `<b>≈ ${hhmm(ist)}</b><div class="spanne">Plan ${hhmm(an.plan)}</div>` : `<b>${hhmm(an.plan)}</b>`;
-    const ast = o.ausfall ? null : astPruefung(d, p, x);
-    const tipp = (ast ? `<div class="tipp">⚠ ${ast}<button class="i" data-info="ast" aria-label="Erklärung: Poppenbüttel-Teil">i</button></div>` : "")
-      + (ampel === "rot" ? `<div class="tipp">Alternative prüfen<button class="i" data-info="alternative" aria-label="Erklärung: Alternative prüfen">i</button></div>` : "");
-    return `<tr><td class="zeit">${o.soll}</td><td class="app">${app}</td>
-      <td><span class="punkt p-${ampel}" aria-hidden="true"></span>${erw}${tipp}</td><td class="an">${anText}</td></tr>`;
-  }).join("") : `<tr><td colspan="4" class="leise">${keineZuege(d, p)}</td></tr>`;
-  const start = ["Poppenbüttel", "Wedel", "Hamburg Airport (Flughafen)"].includes(wahl[0]);
-  $("ansichten").innerHTML = `<section class="karte"><h2>${wahl[0]} → ${wahl[1]}${start ? ib("startbahnhof", "Startbahnhof") : ""}</h2>
+    // Ankunft am Ziel: bei Umstieg die des Anschlusszuges, „Plan“ ist die laut Fahrplan versprochene Ankunft
+    let anText = "", umText = "";
+    if (!o.ausfall && v.typ === "direkt") {
+      const ist = plusMin(v.an.plan.getTime(), v.an.erw);
+      anText = v.an.erw > 0 ? `<b>≈ ${hhmm(new Date(ist))}</b><div class="spanne">Plan ${hhmm(v.an.plan)}</div>` : `<b>${hhmm(v.an.plan)}</b>`;
+      if (umstieg) umText = `<div class="umstieg">direkt, ohne Umstieg</div>`;
+    } else if (!o.ausfall && v.x2) {
+      const ist = plusMin(v.an2.plan.getTime(), v.an2.erw);
+      anText = ist > v.anPlan.getTime() + 30000 ? `<b>≈ ${hhmm(new Date(ist))}</b><div class="spanne">Plan ${hhmm(v.anPlan)}</div>` : `<b>${hhmm(v.anPlan)}</b>`;
+      const weiter = hhmm(new Date(zeitMs(v.x2))) + (v.x2[2] > 0 ? ` (${minuten(v.x2[2])})` : "");
+      umText = `<div class="umstieg">↳ Umstieg Ohlsdorf: an ≈ ${hhmm(new Date(plusMin(v.an1.plan.getTime(), v.an1.erw)))}, weiter ${weiter} Richtung ${enden(v.x2[9])[0]} · ${v.puffer} min
+        <span class="chip-status ${v.status}">${v.status === "sicher" ? "✓ sicher" : "⚠ knapp"}</span>${ib("umstieg", "Umstieg")}`
+        + (v.verpasst ? `<div class="tipp">Planmäßiger Anschluss ${hhmm(new Date(zeitMs(v.verpasst)))} wird voraussichtlich verpasst</div>` : "") + `</div>`;
+    } else if (!o.ausfall) {
+      anText = `<span class="leise">offen</span>`;
+      umText = `<div class="umstieg">↳ Umstieg Ohlsdorf: an ≈ ${hhmm(new Date(plusMin(v.an1.plan.getTime(), v.an1.erw)))}, ${v.offen ? "Anschluss liegt noch außerhalb der Live-Daten (über 60 min)" : "kein passender Anschluss in den Live-Daten"}${ib("umstieg", "Umstieg")}</div>`;
+    }
+    const tipp = (ampel === "rot" ? `<div class="tipp">Alternative prüfen<button class="i" data-info="alternative" aria-label="Erklärung: Alternative prüfen">i</button></div>` : "");
+    return `<tr class="${umText ? "mit-umstieg" : ""}"><td class="zeit">${o.soll}</td><td class="app">${app}</td>
+      <td><span class="punkt p-${ampel}" aria-hidden="true"></span>${erw}${tipp}</td><td class="an">${anText}</td></tr>`
+      + (umText ? `<tr class="umstieg-zeile"><td colspan="4">${umText}</td></tr>` : "");
+  }).join("") : `<tr><td colspan="4" class="leise">${keineZuege(d, pfad(wahl[0], wahl[1]))}</td></tr>`;
+  const start = opts.some((v) => v.x[11]) || ["Poppenbüttel", "Wedel", "Hamburg Airport (Flughafen)"].includes(wahl[0]);
+  const einstellung = umstieg ? `<p class="leise umstieg-einstellung">Seit 13.12. mit Umstieg in Ohlsdorf. Mindest-Umstiegszeit:
+      <select id="umstiegszeit" aria-label="Mindest-Umstiegszeit in Ohlsdorf">${[1, 2, 3, 4, 5, 6].map((m) => `<option value="${m}"${m === umstiegMin ? " selected" : ""}>${m} min</option>`).join("")}</select>${ib("umstieg", "Umstieg")}</p>` : "";
+  $("ansichten").innerHTML = `<section class="karte"><h2>${wahl[0]} → ${wahl[1]}${start ? ib("startbahnhof", "Startbahnhof") : ""}</h2>${einstellung}
     <table><thead><tr><th>Ab${ib("plan", "Ab")}</th><th>App${ib("app", "App")}</th><th>Verspätung${ib("erwartet", "Erwartete Verspätung")}</th><th>Ankunft${ib("ankunft", "Ankunft")}</th></tr></thead><tbody>${zeilen}</tbody></table></section>`;
+  const sel = $("umstiegszeit");
+  if (sel) sel.addEventListener("change", () => { umstiegMin = +sel.value; schreiben(UMSTIEG_SPEICHER, umstiegMin); zeigen(letzterStand); });
 }
 // Erklärung, wenn kein Zug von Start bis Ziel durchfährt (z. B. bei Bauarbeiten nur Teilstrecken)
 function keineZuege(d, p) {
@@ -337,7 +412,6 @@ function keineZuege(d, p) {
   return `Kein Zug fährt gerade von ${wahl[0]} bis ${wahl[1]} durch. Ab ${wahl[0]} fahren die Züge in diese Richtung nur bis <b>${enden.join(", ")}</b>.`
     + (bau ? " Grund sind vermutlich die Bauarbeiten oben; wähle eine Teilstrecke, z. B. bis zur Endstation." : " Wähle eine Teilstrecke.");
 }
-function lgZulauf(st, g) { return ["Poppenbüttel", "Wedel", "Hamburg Airport (Flughafen)"].includes(st) ? (g === "west" ? "ost" : "west") : g; }
 
 $("von").addEventListener("change", () => wahlSetzen($("von").value, $("nach").value));
 $("nach").addEventListener("change", () => wahlSetzen($("von").value, $("nach").value));
@@ -379,6 +453,12 @@ const INFO = {
       <li>Züge mit 6+ Minuten: ${pz(bw.warn_prognose_erkannt)} rechtzeitig gewarnt (App: ${pz(bw.warn_app_erkannt)}); ${pz(bw.warn_prognose_berechtigt)} der Warnungen berechtigt</li></ul>
       <p>Alle Tageswerte stehen in ergebnisse/prognose_bewertung.csv. Damit lässt sich jede Änderung an der Berechnung vorher prüfen.</p>`];
   },
+  umstieg: ["Umstieg in Ohlsdorf", `<p>Seit dem 13.12.2026 (laut hvv bis voraussichtlich 2028) fahren keine durchgehenden Züge mehr nach Poppenbüttel: Zwischen Ohlsdorf und Poppenbüttel pendelt ein eigener Zug, in Ohlsdorf wird umgestiegen.</p>
+    <p>Die Seite sucht für jede Abfahrt den ersten Anschluss in Ohlsdorf, der nach der <b>erwarteten</b> Ankunft plus Mindest-Umstiegszeit <b>erwartet</b> abfährt (Verspätungen beider Züge berücksichtigt). Die Mindest-Umstiegszeit stellst du oben ein; sie wird auf diesem Gerät gespeichert.</p>
+    <ul><li><b>✓ sicher</b>: Auch wenn dein Zug am oberen Ende seiner üblichen Spanne ankommt und der Anschluss am unteren Ende abfährt, reicht die Zeit.</li>
+    <li><b>⚠ knapp</b>: Nach Erwartung reicht es, im ungünstigen Fall nicht.</li>
+    <li><b>Planmäßiger Anschluss wird verpasst</b>: Laut Fahrplan hättest du einen früheren Zug erreicht; wegen der Verspätung klappt das voraussichtlich nicht.</li></ul>
+    <p>Bei „Ankunft“ steht als „Plan“ die Ankunft, die der Fahrplan mit dem planmäßigen Anschluss verspricht. Ob Anschlusszüge aufeinander warten, ist nicht bekannt und nicht eingerechnet. Anschlüsse über 60 Minuten voraus stehen noch nicht in den Live-Daten.</p>`],
   ankunft: ["Ankunft", `<p><b>Plan</b>: Ankunftszeit laut Fahrplan. Berechnet aus den typischen Fahrzeiten zwischen den Stationen im offiziellen Fahrplan (hvv Open Data) und, wo möglich, aus der Planzeit desselben Zuges an deinem Ziel.</p>
     <p><b>≈</b>: erwartete Ankunft = Plan + erwartete Verspätung. Wenn derselbe Zug am Ziel (bzw. am letzten Halt davor) schon in den Live-Daten steht, gilt dessen Erwartung, sonst die an deiner Startstation. Aufholen oder weiteres Verspäten unterwegs ist darin nur enthalten, soweit es sich in den Live-Daten schon zeigt.</p>
     <p>Die Schnittstelle liefert keine Ankunftszeiten, nur Abfahrten. Die Ankunft ist deshalb immer eine Schätzung, meist auf ±1 Minute genau.</p>`],

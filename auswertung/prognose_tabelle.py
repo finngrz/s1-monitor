@@ -41,7 +41,8 @@ def faelle(endstand: pd.DataFrame) -> pd.DataFrame:
     s = s[s["anzeige_0_s"].notna() | s["lage_0_s"].notna()]  # nur Tage mit Prognose-Merkmalen (Version 3)
     if "bauarbeiten" in s:
         s = s[~s["bauarbeiten"].fillna(False).astype(bool)]  # Ersatzverkehr: anderer Betrieb, nicht mitlernen
-    start = s["abfrage_station"].isin(lg.STARTBAHNHOEFE)
+    fest = s["abfrage_station"].isin(lg.STARTBAHNHOEFE)
+    start = (s["start"].where(s["start"].notna(), fest) if "start" in s else fest).astype(bool)
     y = np.where(start, s["verspaetung_folgehalt_s"], s["verspaetung_s"]) / 60
     teile = []
     for L in lg.VORLAEUFE_MIN:

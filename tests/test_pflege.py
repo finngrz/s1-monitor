@@ -188,3 +188,26 @@ def test_bereinigen_flattern():
     erg = pflege.bereinigen(df)
     assert list(erg["verworfen"]) == [False, False, True, False, True, False, False, False]
     assert np.isnan(erg["verspaetung_s"].iloc[4]) and erg["verspaetung_s"].iloc[7] == 0
+
+
+def test_soll_vereinheitlichen():
+    t = pd.Timestamp("2026-12-16T06:00:00Z")
+    df = pd.DataFrame({"abfrage_station": ["A", "A", "A", "B"], "linie": ["S1"] * 4, "richtung_gruppe": ["ost"] * 4,
+                       "richtung": ["Wedel", "Wedel", "Blankenese", "Wedel"],
+                       "soll_utc": [t, t + pd.Timedelta(minutes=1), t + pd.Timedelta(minutes=1), t + pd.Timedelta(minutes=1)]})
+    erg = pflege.soll_vereinheitlichen(df)
+    assert list(erg) == [t, t, t + pd.Timedelta(minutes=1), t + pd.Timedelta(minutes=1)]
+
+
+def test_ohlsdorf_pendelzug_und_flughafenzug_getrennt():
+    t = datetime(2026, 12, 17, 7, 0, tzinfo=BERLIN)
+    def ab(ziel, service):
+        d = abfahrt(25, delay=0, service=service)
+        d["line"]["direction"] = ziel
+        return d
+    zeilen = [abfahrt_zu_zeile(ab("Hamburg Airport (Flughafen)", 1), t, "Ohlsdorf", "ab", t),
+              abfahrt_zu_zeile(ab("Poppenbüttel", 2), t, "Ohlsdorf", "ab", t),
+              abfahrt_zu_zeile(ab("Hamburg Airport (Flughafen)", 1), t, "Barmbek", "ab", t),
+              abfahrt_zu_zeile(ab("Poppenbüttel", 2), t, "Barmbek", "ab", t)]
+    e = pflege.endstand_tag(pd.DataFrame(zeilen), date(2026, 12, 17))
+    assert len(e[e.abfrage_station == "Ohlsdorf"]) == 2 and len(e[e.abfrage_station == "Barmbek"]) == 1

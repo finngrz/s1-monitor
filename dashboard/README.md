@@ -13,6 +13,7 @@ Settings → Pages → „Unpublish site“ bzw. Source auf „None“.
 
 Zeigt die Lage der S1 je Richtung und für eine frei wählbare Strecke (Start und Ziel, Favoriten auf dem
 Gerät gespeichert) die nächsten Abfahrten mit Anzeige der Schnittstelle, erwarteter Verspätung und
-geschätzter Ankunft. Jede Angabe hat einen Info-Knopf mit ihrer Grundlage. Der Sammler schreibt den Stand alle 2 Minuten verschlüsselt in den Zweig `live`;
+geschätzter Ankunft. Seit dem 13.12.2026 mit Umstieg in Ohlsdorf (Pendelzug nach Poppenbüttel):
+Anschluss, Umstiegszeit (einstellbar), „sicher“/„knapp“. Jede Angabe hat einen Info-Knopf mit ihrer Grundlage. Der Sammler schreibt den Stand alle 2 Minuten verschlüsselt in den Zweig `live`;
 die Seite entschlüsselt ihn im Browser. Einmalig nötig: Repository-Secret `LIVE_PASSWORT` anlegen.
 Ansichten und Intervall: `sammler/konfig.json`, Abschnitt `live`. Regeln: `docs/METHODIK.md`.

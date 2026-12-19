@@ -71,6 +71,7 @@ def abfahrt_zu_zeile(dep: dict, bezug: datetime, abfrage_station: str, art: str,
         "linie_id": linie.get("id"),
         "richtung_id": dep.get("directionId"),
         "richtung": linie.get("direction"),
+        "herkunft": linie.get("origin"),  # Startbahnhof des Zuges
         "verkehrsmittel": (linie.get("type") or {}).get("simpleType"),
         "service_id": dep.get("serviceId"),
         "soll_utc": soll.astimezone(UTC),
