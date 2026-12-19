@@ -74,8 +74,19 @@ class LiveStand:
         g = self.gruppe(zeile["abfrage_station"], zeile.get("richtung"))
         if g is None:
             return
-        schl = (zeile["abfrage_station"], zeile["soll_utc"], g)
-        d = self.werte.setdefault(schl, {"v": None, "ausfall": False, "ziele": set()})
+        zw = lg.zweig_schluessel(zeile["abfrage_station"], zeile.get("richtung"))
+        schl = (zeile["abfrage_station"], zeile["soll_utc"], g, zw)
+        # dieselbe Abfahrt mit um eine Minute verschobener Soll-Zeit (Rundung der Schnittstelle): zusammenführen
+        minute, richtung = timedelta(minutes=1), zeile.get("richtung")
+        frueher = (schl[0], schl[1] - minute, g, zw)
+        spaeter = (schl[0], schl[1] + minute, g, zw)
+        if frueher in self.werte and richtung in self.werte[frueher]["ziele"]:
+            schl = frueher
+        elif spaeter in self.werte and richtung in self.werte[spaeter]["ziele"]:
+            self.werte[schl] = self.werte.pop(spaeter)
+        d = self.werte.setdefault(schl, {"v": None, "ausfall": False, "ziele": set(), "herkunft": None})
+        if zeile.get("herkunft"):
+            d["herkunft"] = zeile["herkunft"]
         # veraltete Antworten (Flattern) verwerfen, gleiche Regel wie in der Endstand-Tabelle
         v, ausfall, _ = lg.plausibel(d["v"], d["ausfall"], zeile.get("verspaetung_s"), bool(zeile.get("ausfall")))
         if v is not None:
@@ -111,8 +122,8 @@ class LiveStand:
     # ------------------------------------------------------------------ Auswerten
     def lage(self, g: str, bis: datetime) -> dict:
         von = bis - timedelta(minutes=lg.LAGE_FENSTER_MIN)
-        v = [d["v"] for (st, s, gg), d in self.werte.items()
-             if gg == g and st not in lg.STARTBAHNHOEFE and von <= s <= bis and d["v"] is not None]
+        v = [d["v"] for (st, s, gg, _z), d in self.werte.items()
+             if gg == g and not lg.ist_start(st, d.get("herkunft")) and von <= s <= bis and d["v"] is not None]
         if len(v) < lg.LAGE_MIN_ABFAHRTEN:
             return {"mittel_min": None, "n": len(v)}
         return {"mittel_min": round(sum(v) / len(v) / 60, 1), "n": len(v)}
@@ -123,14 +134,11 @@ class LiveStand:
 
     def liste(self, st: str, g: str, jetzt_utc: datetime, vorschau_min: float, max_n: int,
               filt: str | None = None, lage_cache: dict | None = None) -> list[dict]:
-        zg = lg.zulauf(st, g)
-        if lage_cache is not None and zg in lage_cache:
-            lage_jetzt = lage_cache[zg]
-        else:
-            lage_jetzt = self.lage(zg, jetzt_utc)["mittel_min"]
+        if lage_cache is None:
+            lage_cache = {r: self.lage(r, jetzt_utc)["mittel_min"] for r in ("west", "ost")}
         bis = jetzt_utc + timedelta(minutes=vorschau_min)
         liste = []
-        for (s_st, soll, gg), d in sorted(self.werte.items(), key=lambda kv: kv[0][1]):
+        for (s_st, soll, gg, _z), d in sorted(self.werte.items(), key=lambda kv: kv[0][1]):
             if s_st != st or gg != g or soll > bis:
                 continue
             if filt and not any(filt in z for z in d["ziele"]):
@@ -139,7 +147,9 @@ class LiveStand:
             if soll + timedelta(minutes=app_min or 0) < jetzt_utc - timedelta(minutes=1):
                 continue  # schon abgefahren
             vorlauf = (soll - jetzt_utc).total_seconds() / 60
-            z = lg.nachschlagen(self.tabelle, st, vorlauf, app_min, lage_jetzt)
+            start = lg.ist_start(st, d.get("herkunft"))
+            lage_jetzt = lage_cache.get(lg.zulauf(st, g, d.get("herkunft")))
+            z = lg.nachschlagen(self.tabelle, st, vorlauf, app_min, lage_jetzt, d.get("herkunft"))
             erwartet = z["erwartet"] if z else (app_min or 0)
             if app_min is not None:
                 erwartet = max(erwartet, app_min)  # nie weniger als die Anzeige
@@ -150,7 +160,7 @@ class LiveStand:
                 "von_min": None if not z else round(max(z["von"], 0)), "bis_min": None if not z else round(z["bis"]),
                 "anteil_ab5": None if not z else z["anteil_ab5"], "faelle": None if not z else z["n"],
                 "zelle": None if not z else z["zelle"], "vorlauf_min": round(max(vorlauf, 0)), "lage_min": lage_jetzt,
-                "ampel": ampel, "ausfall": d["ausfall"], "ziel": " | ".join(sorted(d["ziele"]))})
+                "ampel": ampel, "ausfall": d["ausfall"], "ziel": " | ".join(sorted(d["ziele"])), "start": start})
             if len(liste) >= max_n:
                 break
         return liste
@@ -161,11 +171,12 @@ class LiveStand:
         erg = {}
         for st in self.idx:
             for g in ("west", "ost"):
-                l = self.liste(st, g, jetzt_utc, self.cfg.get("vorschau_alle_min", 60), 14, lage_cache=lage_cache)
+                l = self.liste(st, g, jetzt_utc, self.cfg.get("vorschau_alle_min", 60), 20, lage_cache=lage_cache)
                 if l:
                     erg.setdefault(st, {})[g] = [
                         [x["soll_utc"][11:16], x["app_min"], x["erwartet_min"], x["von_min"], x["bis_min"],
-                         x["anteil_ab5"], x["faelle"], x["zelle"], int(x["ausfall"]), x["ziel"], x["soll_utc"]] for x in l]
+                         x["anteil_ab5"], x["faelle"], x["zelle"], int(x["ausfall"]), x["ziel"], x["soll_utc"],
+                         int(x["start"])] for x in l]
         return erg
 
     def schnappschuss(self, jetzt_utc: datetime) -> dict:
@@ -182,7 +193,8 @@ class LiveStand:
                            "startbahnhof": a["station"] in lg.STARTBAHNHOEFE, "abfahrten": self.abfahrten(a, jetzt_utc)}
                           for a in self.cfg.get("ansichten", [])],
             "tabelle": {k: self.tabelle.get(k) for k in ("tage", "erster_tag", "letzter_tag", "abfahrten", "bewertung")},
-            # Felder je Abfahrt: Soll (UTC hh:mm), App, Erwartet, von, bis, Anteil ab 5 min, Fälle, Zelle, Ausfall, Ziele, Soll ISO
+            # Felder je Abfahrt: Soll (UTC hh:mm), App, Erwartet, von, bis, Anteil ab 5 min, Fälle, Zelle, Ausfall,
+            # Ziele, Soll ISO, Startabfahrt (1 = Zug beginnt hier)
             "stationen": self.alle_stationen(jetzt_utc),
             "lage_min": {g: lage[g]["mittel_min"] for g in lage},
         }

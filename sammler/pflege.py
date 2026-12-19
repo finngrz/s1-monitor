@@ -92,10 +92,13 @@ def gruende(roh: str) -> list[str]:
     return [a.get("value") for a in attribute if "REALTIME_REASON" in (a.get("types") or []) and a.get("value")]
 
 
-ENDSTAND_VERSION = 5  # 2: Züge über Station, Linie, Soll-Zeit und Richtung erkannt (serviceId wechselt)
+ENDSTAND_VERSION = 8  # 2: Züge über Station, Linie, Soll-Zeit und Richtung erkannt (serviceId wechselt)
 #                       3: zusätzlich Prognose-Merkmale (Anzeige und Lage der Linie je Vorlauf)
 #                       4: veraltete Antworten der Schnittstelle (Flattern) verworfen, Spalte „verworfen“
 #                       5: Spalte „bauarbeiten“ (geplante S1-Bauarbeit mit Ersatzverkehr zur Soll-Zeit)
+#                       6: Spalten „herkunft“ und „start“ (Startbahnhof aus der Herkunft des Zuges)
+#                       7: Soll-Zeiten, die bei derselben Abfahrt um eine Minute springen, zusammengeführt
+#                       8: Fahrt-Identität mit Ast (Pendelzug und Flughafen-Zug in derselben Minute getrennt)
 
 
 def stationsreihenfolge() -> list[str]:
@@ -126,9 +129,19 @@ def endstand_tag(beobachtungen: pd.DataFrame, tag: date, reihenfolge: list[str] 
         return pd.DataFrame()
     df["beobachtet_utc"] = pd.to_datetime(df["beobachtet_utc"], utc=True)
     df["soll_utc"] = pd.to_datetime(df["soll_utc"], utc=True)
-    df["richtung_gruppe"] = richtung_gruppe(df, reihenfolge or stationsreihenfolge())
+    reihenfolge = reihenfolge or stationsreihenfolge()
+    df["richtung_gruppe"] = richtung_gruppe(df, reihenfolge)
+    # Herkunft des Zuges: eigene Spalte ab 19.12.2026, davor aus dem Rohdatensatz
+    herkunft = df["herkunft"] if "herkunft" in df else pd.Series(None, index=df.index, dtype="object")
+    if "roh" in df:
+        herkunft = herkunft.where(herkunft.notna(), df["roh"].str.extract(r'"origin":\s*"([^"]*)"', expand=False))
+    df["herkunft"] = herkunft
+    df["start"] = np.where(df["herkunft"].fillna("") != "", df["herkunft"] == df["abfrage_station"],
+                           df["abfrage_station"].isin(lg.STARTBAHNHOEFE))
+    df["soll_utc"] = soll_vereinheitlichen(df)
+    df["zweig"] = [lg.zweig_schluessel(st, r) for st, r in zip(df["abfrage_station"], df["richtung"])]
     df["fahrt"] = pd.util.hash_pandas_object(
-        df[["abfrage_station", "linie", "soll_utc", "richtung_gruppe"]], index=False).astype("uint64").map("{:016x}".format)
+        df[["abfrage_station", "linie", "soll_utc", "richtung_gruppe", "zweig"]], index=False).astype("uint64").map("{:016x}".format)
     df = df.sort_values("beobachtet_utc", kind="stable")
     df["ausfall"] = df["ausfall"].fillna(False).astype(bool)
     df = bereinigen(df)
@@ -162,12 +175,27 @@ def endstand_tag(beobachtungen: pd.DataFrame, tag: date, reihenfolge: list[str] 
     erg["grund"] = grund.reindex(erg.index)
     erg.insert(0, "datum", tag.isoformat())
     erg["endstand_version"] = ENDSTAND_VERSION
+    erg["herkunft"] = letzte["herkunft"].reindex(erg.index)
+    erg["start"] = letzte["start"].reindex(erg.index).astype(bool)
     erg["bauarbeiten"] = False
     for a, b in bauzeiten or []:
         erg.loc[(erg["soll_utc"] >= a) & (erg["soll_utc"] <= b), "bauarbeiten"] = True
-    erg = prognose_merkmale(alle, erg)
+    erg = prognose_merkmale(alle, erg, reihenfolge)
     return erg.reset_index().rename(columns={"fahrt": "schluessel"}).sort_values(
         ["soll_utc", "abfrage_station", "linie"], kind="stable")
+
+
+def soll_vereinheitlichen(df: pd.DataFrame) -> pd.Series:
+    """Die Schnittstelle meldet die Soll-Zeit derselben Abfahrt gelegentlich eine Minute später
+    (Planzeiten mit Sekunden, unterschiedlich gerundet). Eine Soll-Zeit, zu der es an derselben Station
+    in derselben Richtung mit demselben Ziel eine Minute früher eine Abfahrt gibt, ist dieselbe Abfahrt.
+    Echte Abfahrten mit gleichem Ziel liegen nie nur eine Minute auseinander."""
+    soll = df["soll_utc"]
+    gruppe = [df["abfrage_station"], df["linie"], df["richtung_gruppe"], df["richtung"].fillna("")]
+    vorhanden = set(zip(*[g.to_numpy() for g in gruppe], soll.to_numpy()))
+    minute = pd.Timedelta(minutes=1)
+    frueher = [(a, b, c, d, t - minute) in vorhanden for a, b, c, d, t in zip(*[g.to_numpy() for g in gruppe], soll)]
+    return soll.where(~pd.Series(frueher, index=df.index), soll - minute)
 
 
 def bereinigen(df: pd.DataFrame) -> pd.DataFrame:
@@ -192,7 +220,7 @@ def bereinigen(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def prognose_merkmale(alle: pd.DataFrame, erg: pd.DataFrame) -> pd.DataFrame:
+def prognose_merkmale(alle: pd.DataFrame, erg: pd.DataFrame, reihenfolge: list[str] | None = None) -> pd.DataFrame:
     """Für jede S1-Abfahrt: Was zeigte die Schnittstelle L Minuten vorher, und wie war da die Lage der Linie?
 
     Regeln in sammler/lage.py. Ergänzt Spalten anzeige_{L}_s, lage_{L}_s, lage_{L}_n (L = Vorlauf in
@@ -204,6 +232,8 @@ def prognose_merkmale(alle: pd.DataFrame, erg: pd.DataFrame) -> pd.DataFrame:
     for sp in spalten + ["verspaetung_folgehalt_s"]:
         erg[sp] = np.nan
     s1 = alle[(alle["linie"] == "S1") & (alle["verkehrsmittel"] == "TRAIN") & alle["richtung_gruppe"].isin(["west", "ost"])]
+    if "start" in s1:
+        s1 = s1[~s1["start"].astype(bool)]  # Startabfahrten zeigen vorher fast immer 0: nicht in die Lage
     werte = s1.loc[s1["verspaetung_s"].notna(), ["abfrage_station", "soll_utc", "richtung_gruppe", "beobachtet_utc",
                                                   "verspaetung_s"]].rename(columns={
         "abfrage_station": "st", "soll_utc": "s", "richtung_gruppe": "g", "beobachtet_utc": "b", "verspaetung_s": "v"})
@@ -212,14 +242,15 @@ def prognose_merkmale(alle: pd.DataFrame, erg: pd.DataFrame) -> pd.DataFrame:
         return erg
     z = ziel[["abfrage_station", "soll_utc", "richtung_gruppe"]].rename(
         columns={"abfrage_station": "st", "soll_utc": "s", "richtung_gruppe": "g"}).reset_index()
-    z["zg"] = [lg.zulauf(a, b) for a, b in zip(z["st"], z["g"])]
+    herk = ziel["herkunft"] if "herkunft" in ziel else pd.Series(None, index=ziel.index)
+    z["zg"] = [lg.zulauf(a, b, h) for a, b, h in zip(z["st"], z["g"], herk.to_numpy())]
     con = duckdb.connect()
     con.register("werte", werte)
     con.register("ziel", z)
     con.execute(f"""create table w as select * from werte""")
     con.execute(f"""create table grid as select distinct st, s, g, unnest(generate_series(date_trunc('minute', s),
         date_trunc('minute', s) + interval {lg.LAGE_FENSTER_MIN} minute, interval 1 minute)) t
-        from w where st not in ({",".join("'" + x + "'" for x in lg.STARTBAHNHOEFE)})""")
+        from w""")
     con.execute("""create table lage as select grid.g, grid.t, avg(w.v) lage_s, count(w.v) lage_n
         from grid asof left join w on grid.st = w.st and grid.s = w.s and grid.g = w.g and w.b <= grid.t
         group by grid.g, grid.t""")
@@ -232,16 +263,22 @@ def prognose_merkmale(alle: pd.DataFrame, erg: pd.DataFrame) -> pd.DataFrame:
         erg.loc[d.index, f"anzeige_{L}_s"] = d["anzeige"].to_numpy()
         erg.loc[d.index, f"lage_{L}_s"] = d["lage_s"].round(1).to_numpy()
         erg.loc[d.index, f"lage_{L}_n"] = d["lage_n"].fillna(0).to_numpy()
-    # Startbahnhöfe: tatsächliche Verspätung = Verspätung desselben Zuges am nächsten Halt
-    for (start, g), folge in lg.FOLGEHALT.items():
-        a = ziel[(ziel["abfrage_station"] == start) & (ziel["richtung_gruppe"] == g)].sort_values("soll_utc")
-        b = erg[(erg["abfrage_station"] == folge) & (erg["richtung_gruppe"] == g) & (erg["linie"] == "S1")
-                & erg["verspaetung_s"].notna()].sort_values("soll_utc")
-        if a.empty or b.empty:
-            continue
-        m = pd.merge_asof(a[["soll_utc"]].reset_index(), b[["soll_utc", "verspaetung_s"]], on="soll_utc",
-                          direction="forward", tolerance=pd.Timedelta(minutes=6), allow_exact_matches=False)
-        erg.loc[m["fahrt"], "verspaetung_folgehalt_s"] = m["verspaetung_s"].astype("float64").to_numpy()
+    # Startabfahrten: tatsächliche Verspätung = Verspätung desselben Zuges am nächsten Halt
+    reihenfolge = reihenfolge or stationsreihenfolge()
+    start = ziel[ziel["start"].astype(bool)] if "start" in ziel else ziel[ziel["abfrage_station"].isin(lg.STARTBAHNHOEFE)]
+    if not start.empty:
+        folge = [lg.naechster_halt(st, g, r, reihenfolge)
+                 for st, g, r in zip(start["abfrage_station"], start["richtung_gruppe"], start["richtung"])]
+        start = start.assign(folge=folge).dropna(subset=["folge"])
+        for (g, nach), a in start.groupby(["richtung_gruppe", "folge"]):
+            b = erg[(erg["abfrage_station"] == nach) & (erg["richtung_gruppe"] == g) & (erg["linie"] == "S1")
+                    & erg["verspaetung_s"].notna()].sort_values("soll_utc")
+            if b.empty:
+                continue
+            m = pd.merge_asof(a.sort_values("soll_utc")[["soll_utc"]].reset_index(), b[["soll_utc", "verspaetung_s"]],
+                              on="soll_utc", direction="forward", tolerance=pd.Timedelta(minutes=6),
+                              allow_exact_matches=False)
+            erg.loc[m["fahrt"], "verspaetung_folgehalt_s"] = m["verspaetung_s"].astype("float64").to_numpy()
     return erg
 
 

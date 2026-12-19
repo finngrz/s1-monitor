@@ -102,3 +102,22 @@ def test_meldungen_ohne_nebensachen():
         {"summary": "Busse statt S-Bahn zw. A u. B", "planned": True, "locations": ort, "validities": gueltig},
         {"summary": "Aufzug Barmbek außer Betrieb", "planned": True, "locations": ort, "validities": gueltig}], JETZT)
     assert [m["text"] for m in L.meldungen] == ["Busse statt S-Bahn zw. A u. B", "Verspätungen auf der S1"]
+
+
+def test_start_und_naechster_halt():
+    assert lg.ist_start("Ohlsdorf", "Ohlsdorf") and not lg.ist_start("Ohlsdorf", "Wedel")
+    assert lg.ist_start("Poppenbüttel") and not lg.ist_start("Barmbek")
+    assert lg.zulauf("Ohlsdorf", "ost", "Ohlsdorf") == "west"
+    assert lg.naechster_halt("Ohlsdorf", "ost", "Poppenbüttel", REIHE) == "Kornweg (Klein Borstel)"
+    assert lg.naechster_halt("Ohlsdorf", "ost", "Hamburg Airport (Flughafen)", REIHE) == "Hamburg Airport (Flughafen)"
+    assert lg.naechster_halt("Kornweg (Klein Borstel)", "west", "Ohlsdorf", REIHE) == "Ohlsdorf"
+    assert lg.naechster_halt("Hamburg Airport (Flughafen)", "west", "Wedel", REIHE) == "Ohlsdorf"
+    assert lg.naechster_halt("Wedel", "ost", "Poppenbüttel", REIHE) == "Rissen"
+
+
+def test_live_soll_minutensprung_zusammenfuehren():
+    L = LiveStand(CFG["live"], REIHE, {})
+    L.aufnehmen(zeile("Barmbek", 5, 2))
+    L.aufnehmen(zeile("Barmbek", 6, None))   # dieselbe Abfahrt, Soll eine Minute später gemeldet
+    L.aufnehmen(zeile("Barmbek", 3, 1))      # und eine Minute früher (wird zum neuen Schlüssel)
+    assert len(L.werte) == 2

@@ -23,6 +23,8 @@ import pandas as pd
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL / "sammler"))
+import lage as lg  # noqa: E402
+sys.path.insert(0, str(WURZEL / "sammler"))
 from speicher import BERLIN  # noqa: E402
 
 # Verspätungs-Klassen: 0..15 Minuten einzeln, dann 16–20, 21–30, über 30
@@ -94,10 +96,14 @@ def vorbereiten(endstand: pd.DataFrame, reihenfolge: list[str]) -> pd.DataFrame:
     s["richtung_gruppe"] = richtung_bestimmen(s, reihenfolge)
     s = s[s["richtung_gruppe"].notna()]
     s["ausfall"] = s["ausfall"].fillna(False).astype(bool)
+    # Startabfahrt: aus der Herkunft des Zuges (Endstand ab Version 6), sonst feste Liste
+    fest = s["abfrage_station"].isin(STARTBAHNHOEFE)
+    s["start"] = s["start"].where(s["start"].notna(), fest).astype(bool) if "start" in s else fest
     # Ein Zug je Station, Soll-Zeit und Richtung (geflügelte Züge und wechselnde serviceIds einmal zählen).
     # Bei älteren Endständen bevorzugt den Eintrag mit bekannter Verspätung.
-    s = (s.assign(_hat=s["verspaetung_s"].notna() | s["ausfall"]).sort_values(["_hat", "soll_utc"], ascending=[False, True])
-         .drop_duplicates(["abfrage_station", "soll_utc", "richtung_gruppe"]).drop(columns="_hat").sort_values("soll_utc"))
+    s = (s.assign(_hat=s["verspaetung_s"].notna() | s["ausfall"], _zweig=[lg.zweig_schluessel(st, r) for st, r in zip(s["abfrage_station"], s["richtung"])]).sort_values(["_hat", "soll_utc"], ascending=[False, True])
+         .drop_duplicates(["abfrage_station", "soll_utc", "richtung_gruppe", "_zweig"]).drop(columns=["_hat", "_zweig"])
+         .sort_values("soll_utc"))
     return s
 
 
@@ -105,7 +111,7 @@ def echtzeit_qualitaet(s: pd.DataFrame) -> pd.DataFrame:
     """Je Tag und Stunde: Zahl der S1-Abfahrten (ohne Startbahnhöfe), Anteil ohne Verspätungswert und Anteil
     während geplanter Bauarbeiten mit Ersatzverkehr. Beides sind Sonderlagen, die nicht in die Statistik des
     Regelbetriebs gehören (abschaltbar im Dashboard)."""
-    b = s[~s["abfrage_station"].isin(STARTBAHNHOEFE)]
+    b = s[~s["start"]]
     ohne = b["verspaetung_s"].isna() & ~b["ausfall"]
     bau = b["bauarbeiten"].fillna(False).astype(bool) if "bauarbeiten" in b else pd.Series(False, index=b.index)
     q = (b.assign(ohne=ohne, bau=bau).groupby(["datum", "stunde"])
@@ -147,7 +153,7 @@ def abschnitte_entlang(s: pd.DataFrame, reihenfolge: list[str]) -> dict:
     nachbarn.add(frozenset(("Ohlsdorf", "Hamburg Airport (Flughafen)")))  # Flughafen-Ast
     f = f[f["von"].notna()]
     f = f[[frozenset((v, n)) in nachbarn for v, n in zip(f["von"], f["abfrage_station"])]]  # nur benachbarte Halte
-    f = f[~f["von"].isin(STARTBAHNHOEFE)]  # ab Startbahnhof ist die Ausgangsverspätung immer 0 (Messartefakt)
+    f = f[~g["start"].shift().reindex(f.index).fillna(False).astype(bool)]  # ab Startbahnhof ist die Ausgangsverspätung immer 0 (Messartefakt)
     z = (f.groupby(["von", "abfrage_station", "richtung_gruppe", "datum", "abschnitt"])
          .agg(n=("delta_s", "size"), summe_s=("delta_s", "sum"), zuwachs_s=("delta_s", lambda x: x.clip(lower=0).sum()))
          .reset_index().rename(columns={"abfrage_station": "nach"}))
@@ -156,7 +162,7 @@ def abschnitte_entlang(s: pd.DataFrame, reihenfolge: list[str]) -> dict:
 
 def prognose_vs_realitaet(s: pd.DataFrame) -> dict:
     f = s[(s["soll_utc"] >= pd.Timestamp(D1_KORREKTUR_AB)) & ~s["ausfall"] & s["verspaetung_s"].notna()
-          & s["prognose_vor_abfahrt_s"].notna() & ~s["abfrage_station"].isin(STARTBAHNHOEFE)].copy()
+          & s["prognose_vor_abfahrt_s"].notna() & ~s["start"]].copy()
     f["diff_s"] = f["verspaetung_s"] - f["prognose_vor_abfahrt_s"]
     z = (f.groupby(["datum", "richtung_gruppe", "abschnitt"])
          .agg(n=("diff_s", "size"), summe_diff_s=("diff_s", "sum"), n_hoeher=("diff_s", lambda x: int((x > 0).sum())),
@@ -213,6 +219,89 @@ def pendelweg(endstand: pd.DataFrame, s: pd.DataFrame, fahrplan: Path) -> dict:
     return {"ankunft_poppenbuettel": ankunft, "warten_176": warte}
 
 
+UMSTIEG_AB = "2026-12-13"   # seit dem Fahrplanwechsel: Pendelzug Ohlsdorf–Poppenbüttel, Umstieg in Ohlsdorf
+UMSTIEG_MIN = [1, 2, 3]     # Mindest-Umstiegszeiten, für die gerechnet wird
+UMSTIEG_MAX_WARTE_MIN = 30  # längere planmäßige Wartezeit = Betriebspause, nicht gewertet
+
+
+def umstieg_ohlsdorf(s: pd.DataFrame, fahrplan: Path) -> dict:
+    """Umstieg in Ohlsdorf zwischen Pendelzug (Poppenbüttel) und S1 (Stadt/Flughafen).
+
+    Je Ankunft in Ohlsdorf: planmäßiger Anschluss (erste Abfahrt laut Plan ≥ Ankunft laut Plan +
+    Umstiegszeit) und tatsächlicher Anschluss (erste tatsächliche Abfahrt ≥ tatsächliche Ankunft +
+    Umstiegszeit). Ankunft = Abfahrt am Halt davor + Plan-Fahrzeit (die Schnittstelle liefert keine
+    Ankünfte). Bei Zügen, die in Ohlsdorf beginnen, gilt als tatsächliche Abfahrt die Verspätung am
+    nächsten Halt (vor der Abfahrt meldet die Schnittstelle dort fast immer „pünktlich“).
+    Zeitverlust = wie viel später man Ohlsdorf tatsächlich verlässt als laut Plan.
+    """
+    sys.path.insert(0, str(WURZEL / "auswertung"))
+    import fahrzeiten as fz  # noqa: PLC0415
+    try:
+        seg = fz.berechnen(pd.read_parquet(fahrplan / "s1_halte.parquet"), stationsreihenfolge())["segment_an_s"]
+    except (OSError, KeyError, ValueError):
+        return {}
+    x = s[s["datum"] >= UMSTIEG_AB]
+    if x.empty:
+        return {}
+    folge = x["verspaetung_folgehalt_s"] if "verspaetung_folgehalt_s" in x else pd.Series(np.nan, index=x.index)
+    x = x.assign(v_eff=np.where(x["start"], folge, x["verspaetung_s"]))
+    ziel = x["richtung"].fillna("")
+
+    def ankuenfte(station: str, g: str, maske) -> pd.DataFrame:
+        a = x[(x["abfrage_station"] == station) & (x["richtung_gruppe"] == g) & ~x["ausfall"] & x["v_eff"].notna() & maske]
+        lauf = pd.to_timedelta(seg.get(f"{station}|Ohlsdorf", 120), unit="s")
+        return pd.DataFrame({"datum": a["datum"], "abschnitt": a["abschnitt"], "plan": a["soll_utc"] + lauf,
+                             "ist": a["soll_utc"] + lauf + pd.to_timedelta(a["v_eff"], unit="s")})
+
+    def abfahrten(g: str, maske) -> pd.DataFrame:
+        b = x[(x["abfrage_station"] == "Ohlsdorf") & (x["richtung_gruppe"] == g) & maske]
+        return pd.DataFrame({"plan": b["soll_utc"], "ausfall": b["ausfall"] | b["v_eff"].isna(),
+                             "ist": b["soll_utc"] + pd.to_timedelta(b["v_eff"].fillna(0), unit="s")})
+
+    faelle = {
+        # vom Pendelzug (endet in Ohlsdorf) in die S1 Richtung Stadt
+        "stadt": (ankuenfte("Kornweg (Klein Borstel)", "west", ziel.str.startswith("Ohlsdorf")), abfahrten("west", True)),
+        # aus der Stadt in den Pendelzug nach Poppenbüttel
+        "poppenbuettel": (ankuenfte("Rübenkamp (City Nord)", "ost", True),
+                          abfahrten("ost", ziel.str.contains("Poppenbüttel"))),
+    }
+    zeilen = []
+    ns = lambda t: t.to_numpy(dtype="datetime64[ns]").astype("int64")  # noqa: E731
+    for richtung, (an, ab) in faelle.items():
+        if an.empty or ab.empty:
+            continue
+        ab = ab.sort_values("plan")
+        plan_ab, plan_ist, plan_ausf = ns(ab["plan"].dt.tz_convert("UTC")), ns(ab["ist"].dt.tz_convert("UTC")), ab["ausfall"].to_numpy()
+        ist_ab = np.sort(ns(ab.loc[~ab["ausfall"], "ist"].dt.tz_convert("UTC")))
+        an_plan, an_ist = ns(an["plan"].dt.tz_convert("UTC")), ns(an["ist"].dt.tz_convert("UTC"))
+        for u in UMSTIEG_MIN:
+            un = u * 60 * 10**9
+            i = np.searchsorted(plan_ab, an_plan + un)
+            j = np.searchsorted(ist_ab, an_ist + un)
+            ok = (i < len(plan_ab)) & (j < len(ist_ab))
+            i, j = np.where(ok, i, 0), np.where(ok, j, 0)
+            warte_plan = (plan_ab[i] - an_plan) / 6e10
+            warte_ist = (ist_ab[j] - an_ist) / 6e10
+            verpasst = plan_ausf[i] | (plan_ist[i] < an_ist + un)
+            verlust = (ist_ab[j] - plan_ab[i]) / 6e10
+            d = an.assign(warte_plan=warte_plan, warte_ist=warte_ist, verpasst=verpasst, verlust=verlust)
+            d = d[ok & (warte_plan <= UMSTIEG_MAX_WARTE_MIN)]
+            z = (d.groupby(["datum", "abschnitt"])
+                 .agg(n=("verlust", "size"), warte_plan=("warte_plan", "sum"), warte_ist=("warte_ist", "sum"),
+                      verpasst=("verpasst", "sum"), verlust=("verlust", "sum"),
+                      verlust_ab5=("verlust", lambda v: int((v >= 5).sum())),
+                      warte_ab10=("warte_ist", lambda v: int((v >= 10).sum())))
+                 .reset_index())
+            z["richtung"], z["umstieg_min"] = richtung, u
+            zeilen.append(z)
+    if not zeilen:
+        return {}
+    z = pd.concat(zeilen, ignore_index=True)
+    for c in ("warte_plan", "warte_ist", "verlust"):
+        z[c] = z[c].round(1)
+    return {c: z[c].tolist() for c in z.columns}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--endstand", required=True)
@@ -231,16 +320,17 @@ def main() -> int:
     lage = echtzeit_qualitaet(s)
     s_alle = s
     s = ohne_schwache_stunden(s_alle, lage)
-    puenktlich_basis = s[~s["abfrage_station"].isin(STARTBAHNHOEFE)]
+    puenktlich_basis = s[~s["start"]]
 
     def auswertungen(x: pd.DataFrame) -> dict:
-        basis = x[~x["abfrage_station"].isin(STARTBAHNHOEFE)]
+        basis = x[~x["start"]]
         return {
             "tag_stunde": histogramme(basis, ["datum", "stunde", "richtung_gruppe"]),
             "station": histogramme(x, ["abfrage_station", "datum", "abschnitt", "richtung_gruppe"]),
             "abschnitte": abschnitte_entlang(x, reihenfolge),
             "prognose": prognose_vs_realitaet(x),
             "pendel": pendelweg(endstand, x, Path(args.fahrplan)),
+            "umstieg": umstieg_ohlsdorf(x, Path(args.fahrplan)),
         }
 
     qualitaet = []

@@ -23,8 +23,6 @@ VORLAEUFE_MIN = [0, 5, 10, 15, 20, 30]
 LAGE_FENSTER_MIN = 20
 LAGE_MIN_ABFAHRTEN = 3
 STARTBAHNHOEFE = {"Wedel", "Poppenbüttel", "Hamburg Airport (Flughafen)"}
-FOLGEHALT = {("Poppenbüttel", "west"): "Wellingsbüttel", ("Hamburg Airport (Flughafen)", "west"): "Ohlsdorf",
-             ("Wedel", "ost"): "Rissen"}
 ANZEIGE_KLASSEN = [("0", 0, 0), ("1-2", 1, 2), ("3-4", 3, 4), ("5-7", 5, 7), (">7", 8, 10**6)]
 LAGE_KLASSEN = [("<1", -10**6, 1), ("1-3", 1, 3), ("3-6", 3, 6), (">6", 6, 10**6)]  # untere Grenze inklusive
 MIN_FAELLE = 30  # weniger Fälle in einer Zelle: auf gröbere Zelle ausweichen
@@ -122,15 +120,67 @@ def vorlauf_klasse(minuten: float) -> int:
     return min(VORLAEUFE_MIN, key=lambda v: abs(v - m))
 
 
-def art(station: str) -> str:
-    return "start" if station in STARTBAHNHOEFE else "unterwegs"
+# Streckenäste (für den nächsten Halt eines Zuges). Seit 13.12.2026 pendelt zwischen Ohlsdorf und
+# Poppenbüttel ein eigener Zug; Startbahnhof ist deshalb nicht mehr nur Wedel/Poppenbüttel/Flughafen.
+AST_POPPENBUETTEL = ["Kornweg (Klein Borstel)", "Hoheneichen", "Wellingsbüttel", "Poppenbüttel"]
+AST_FLUGHAFEN = ["Hamburg Airport (Flughafen)"]
 
 
-def zulauf(station: str, gruppe: str) -> str:
+def zweig(richtung: str | None) -> str:
+    """Ast des Zuges für die Fahrt-Identität: „P“ (nur Poppenbüttel), „A“ (Flughafen, auch gekoppelt
+    „Poppenbüttel / Hamburg Airport“) oder leer. Seit 13.12.2026 fahren in Ohlsdorf Pendelzug und
+    Flughafen-Zug oft in derselben Minute ab: Das sind zwei Fahrten, keine Doppelmeldung."""
+    t = richtung if isinstance(richtung, str) else ""
+    if "Airport" in t:
+        return "A"
+    return "P" if "Poppenbüttel" in t else ""
+
+
+def zweig_schluessel(station: str, richtung: str | None) -> str:
+    """Teil der Fahrt-Identität: nur in Ohlsdorf (dort trennen sich die Äste) zählen Poppenbüttel- und
+    Flughafen-Abfahrt derselben Minute als zwei Fahrten. Auf der Stammstrecke sind „Poppenbüttel“ und
+    „Hamburg Airport“ zur selben Minute derselbe gekoppelte Zug (bis 12.12.2026)."""
+    return zweig(richtung) if station == "Ohlsdorf" else ""
+
+
+def ist_start(station: str, herkunft: str | None = None) -> bool:
+    """Beginnt der Zug an dieser Station? Aus der Herkunft des Zuges (Schnittstelle: line.origin), sonst
+    aus der festen Liste. Dort meldet die Schnittstelle vor der Abfahrt fast immer „pünktlich“."""
+    if isinstance(herkunft, str) and herkunft:
+        return herkunft == station
+    return station in STARTBAHNHOEFE
+
+
+def art(station: str, herkunft: str | None = None) -> str:
+    return "start" if ist_start(station, herkunft) else "unterwegs"
+
+
+def zulauf(station: str, gruppe: str, herkunft: str | None = None) -> str:
     """Richtung, deren Lage für eine Abfahrt zählt (am Startbahnhof die des ankommenden Zuges)."""
-    if station in STARTBAHNHOEFE:
+    if ist_start(station, herkunft):
         return "ost" if gruppe == "west" else "west"
     return gruppe
+
+
+def naechster_halt(station: str, gruppe: str, ziel: str | None, reihenfolge: list[str]) -> str | None:
+    """Nächster Halt eines Zuges in Fahrtrichtung (Äste nach Poppenbüttel und zum Flughafen beachtet)."""
+    stamm = [x for x in reihenfolge if x not in AST_POPPENBUETTEL + AST_FLUGHAFEN]
+    ziel = ziel or ""
+    if station in stamm:
+        i = stamm.index(station)
+        if gruppe == "west":
+            return stamm[i - 1] if i > 0 else None
+        if station == "Ohlsdorf":
+            return AST_POPPENBUETTEL[0] if "Poppenbüttel" in ziel else AST_FLUGHAFEN[0] if "Airport" in ziel else None
+        return stamm[i + 1] if i + 1 < len(stamm) else None
+    if station in AST_POPPENBUETTEL:
+        j = AST_POPPENBUETTEL.index(station)
+        if gruppe == "west":
+            return AST_POPPENBUETTEL[j - 1] if j > 0 else "Ohlsdorf"
+        return AST_POPPENBUETTEL[j + 1] if j + 1 < len(AST_POPPENBUETTEL) else None
+    if station in AST_FLUGHAFEN:
+        return "Ohlsdorf" if gruppe == "west" else None
+    return None
 
 
 def zelle(art_: str, vorlauf: int, anzeige: str, lage: str) -> str:
@@ -138,10 +188,10 @@ def zelle(art_: str, vorlauf: int, anzeige: str, lage: str) -> str:
 
 
 def nachschlagen(tabelle: dict, station: str, vorlauf_min: float, anzeige_min: float | None,
-                 lage_min: float | None) -> dict | None:
+                 lage_min: float | None, herkunft: str | None = None) -> dict | None:
     """Erwartete Verspätung aus der Prognose-Tabelle; weicht bei zu wenigen Fällen auf gröbere Zellen aus."""
     zellen = (tabelle or {}).get("zellen", {})
-    a, v = art(station), vorlauf_klasse(vorlauf_min)
+    a, v = art(station, herkunft), vorlauf_klasse(vorlauf_min)
     k_an, k_la = anzeige_klasse(anzeige_min), lage_klasse(lage_min)
     for schl in (zelle(a, v, k_an, k_la), zelle(a, v, k_an, "*"), zelle(a, v, "*", k_la), zelle(a, v, "*", "*")):
         z = zellen.get(schl)
