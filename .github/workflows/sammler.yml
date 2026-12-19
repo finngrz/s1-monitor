@@ -30,6 +30,8 @@ jobs:
     if: vars.SAMMLER_AKTIV == 'ja'
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    outputs:
+      fachlich: ${{ steps.sammeln.outputs.fachlich }}
     steps:
       - uses: actions/checkout@v5
 
@@ -105,6 +107,7 @@ jobs:
           fi
 
       - name: Sammeln (Abschnitte von 15 Minuten, bis zu 5,5 Stunden)
+        id: sammeln
         env:
           GTI_USER: ${{ secrets.GTI_USER }}
           GTI_PASS: ${{ secrets.GTI_PASS }}
@@ -138,6 +141,7 @@ jobs:
             if [ "${frei:-9999}" -lt 1000 ]; then echo "::warning title=Sammler::Nur noch ${frei} MB Arbeitsspeicher frei"; fi
             if [ "$status" -ne 0 ]; then
               echo "::error title=Sammler::Abschnitt mit Status $status beendet, Lauf wird beendet."
+              echo "fachlich=ja" >> "$GITHUB_OUTPUT"   # eigener Fehler: kein automatischer Neustart
               break
             fi
           done
@@ -149,3 +153,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run sammler.yml --repo "${{ github.repository }}" --ref main
+
+  # Fällt der GitHub-Rechner mitten im Lauf aus („lost communication with the server“, bisher am 14.11.,
+  # 17.11., 06.12. und 18.12.), startet dieser Job sofort einen neuen Lauf. Bisher sprang erst der
+  # stündliche Zeitplan ein, den GitHub oft verspätet startet: je Ausfall 60–90 Minuten ohne Daten.
+  # Bei einem fachlichen Fehler des Sammlers (z. B. Zugangsdaten) gibt es bewusst keinen Neustart.
+  neustart:
+    needs: sammeln
+    if: failure() && needs.sammeln.outputs.fachlich != 'ja' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Neuen Sammel-Lauf starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "::warning title=Sammler::Lauf ist ausgefallen, neuer Lauf wird gestartet."
+          gh workflow run sammler.yml --repo "${{ github.repository }}" --ref main
