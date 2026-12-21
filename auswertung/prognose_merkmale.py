@@ -6,8 +6,11 @@ Uhrzeit, Tagesart, Betriebsphase). Ziel: tatsächliche Verspätung in Minuten (u
 an Startbahnhöfen die Verspätung am nächsten Halt (Regeln in sammler/lage.py).
 
 Modelle (LightGBM, Gradient Boosting):
-- Quantile 10/20/50/80/90 % → „erwartet“ (Median) und Spannen,
-- Wahrscheinlichkeiten für mindestens 3, 5 und 10 Minuten (für Warnungen und Quoten).
+- Quantile 10/50/90 % → „erwartet“ (Median) und Spanne,
+- Wahrscheinlichkeiten für mindestens 1, 2, 3, 4, 5, 6, 8, 10 und 15 Minuten (Verteilung für Quoten und
+  Anschlüsse). Eine Nachkalibrierung (isotone Regression auf den letzten 7 Tagen) ist eingebaut, aber
+  abgeschaltet: Im Test (07.–20.12.2026) machte sie die Wahrscheinlichkeiten etwas schlechter
+  (Brier-Score „mindestens 5 min“ 0,1025 statt 0,1007), weil sich der Betrieb von Woche zu Woche ändert.
 """
 
 from __future__ import annotations
@@ -25,8 +28,11 @@ import lage as lg  # noqa: E402
 
 PENDEL_AB = "2026-12-13"   # Fahrplanwechsel: Pendel Ohlsdorf–Poppenbüttel
 BRUCH_AB = "2026-11-05"    # Datenbruch der Bahn-Daten (seltener „pünktlich“)
-QUANTILE = {"q10": 0.1, "von": 0.2, "mitte": 0.5, "bis": 0.8, "q90": 0.9}
-SCHWELLEN = {"p_ab3": 3, "p_ab5": 5, "p_ab10": 10}
+QUANTILE = {"q10": 0.1, "mitte": 0.5, "q90": 0.9}
+SCHWELLEN = {f"p_ab{k}": k for k in (1, 2, 3, 4, 5, 6, 8, 10, 15)}
+NACHKALIBRIEREN = False  # siehe oben; die tägliche Quoten-Kontrolle zeigt, ob sich das ändert
+KALIB_TAGE = 7          # Tage für die Nachkalibrierung
+KALIB_GITTER = np.linspace(0, 1, 101)
 MERKMALE = ["vorlauf", "anzeige_min", "anzeige_fehlt", "lage_min", "lage_n", "start", "station", "west",
             "ziel_flughafen", "stunde", "tagesart", "pendel", "nach_bruch"]
 # Gesetzliche Feiertage Hamburg (gelten wie Sonntage)
@@ -101,7 +107,26 @@ def laden(endstand_ordner: Path) -> pd.DataFrame:
     return pd.concat(teile, ignore_index=True) if teile else pd.DataFrame()
 
 
-def trainieren(f: pd.DataFrame, halbwert: float | None = HALBWERT_TAGE) -> dict:
+def kalibrierung(f: pd.DataFrame, halbwert: float | None) -> dict:
+    """Je Schwelle: Gitter 0…1 → kalibrierte Wahrscheinlichkeit (isotone Regression, außerhalb der Stichprobe)."""
+    from sklearn.isotonic import IsotonicRegression  # noqa: PLC0415
+
+    tage = sorted(f["datum"].unique())
+    if len(tage) < 3 * KALIB_TAGE:
+        return {}
+    grenze = tage[-KALIB_TAGE]
+    hilf = trainieren(f[f["datum"] < grenze], halbwert, kalibrieren=False, nur_schwellen=True)
+    pr = f[f["datum"] >= grenze]
+    roh = vorhersagen(hilf, pr, roh=True)
+    kal = {}
+    for n, k in SCHWELLEN.items():
+        iso = IsotonicRegression(y_min=0, y_max=1, out_of_bounds="clip").fit(roh[n], (pr["y"] >= k).astype(float))
+        kal[n] = [round(float(v), 5) for v in iso.predict(KALIB_GITTER)]
+    return kal
+
+
+def trainieren(f: pd.DataFrame, halbwert: float | None = HALBWERT_TAGE, kalibrieren: bool | None = None,
+               nur_schwellen: bool = False) -> dict:
     import lightgbm as lgb  # noqa: PLC0415
 
     stationen = sorted(f["station"].unique())
@@ -109,8 +134,9 @@ def trainieren(f: pd.DataFrame, halbwert: float | None = HALBWERT_TAGE) -> dict:
     y = f["y"].to_numpy()
     alter = (pd.to_datetime(f["datum"].max()) - pd.to_datetime(f["datum"])).dt.days.to_numpy()
     w = 0.5 ** (alter / halbwert) if halbwert else None
-    modell = {"stationen": stationen}
-    for name, q in QUANTILE.items():
+    kalibrieren = NACHKALIBRIEREN if kalibrieren is None else kalibrieren
+    modell = {"stationen": stationen, "kalib": kalibrierung(f, halbwert) if kalibrieren else {}}
+    for name, q in ({} if nur_schwellen else QUANTILE).items():
         modell[name] = lgb.train({**PARAMS, "objective": "quantile", "alpha": q},
                                  lgb.Dataset(x, y, weight=w, categorical_feature=["station"]), RUNDEN)
     for name, s in SCHWELLEN.items():
@@ -119,14 +145,19 @@ def trainieren(f: pd.DataFrame, halbwert: float | None = HALBWERT_TAGE) -> dict:
     return modell
 
 
-def vorhersagen(modell: dict, f: pd.DataFrame) -> pd.DataFrame:
+def vorhersagen(modell: dict, f: pd.DataFrame, roh: bool = False) -> pd.DataFrame:
     x = merkmale(f, modell["stationen"])
-    q = np.column_stack([modell[n].predict(x) for n in QUANTILE])
-    q = np.sort(np.clip(q, 0, None), axis=1)  # Quantile dürfen sich nicht kreuzen
-    erg = pd.DataFrame(q, columns=list(QUANTILE), index=f.index)
-    p = np.column_stack([modell[n].predict(x) for n in SCHWELLEN])
-    p = np.minimum.accumulate(p, axis=1)  # P(≥10) ≤ P(≥5) ≤ P(≥3)
-    for i, n in enumerate(SCHWELLEN):
+    erg = pd.DataFrame(index=f.index)
+    if all(n in modell for n in QUANTILE):
+        q = np.column_stack([modell[n].predict(x) for n in QUANTILE])
+        q = np.sort(np.clip(q, 0, None), axis=1)  # Quantile dürfen sich nicht kreuzen
+        erg = pd.DataFrame(q, columns=list(QUANTILE), index=f.index)
+    kal = {} if roh else modell.get("kalib", {})
+    namen = [n for n in SCHWELLEN if n in modell]
+    p = np.column_stack([np.interp(modell[n].predict(x), KALIB_GITTER, kal[n]) if n in kal else modell[n].predict(x)
+                         for n in namen])
+    p = np.minimum.accumulate(p, axis=1)  # P(≥15) ≤ … ≤ P(≥1)
+    for i, n in enumerate(namen):
         erg[n] = p[:, i]
     return erg
 
@@ -138,11 +169,13 @@ def speichern(modell: dict, meta: dict) -> bytes:
     import json  # noqa: PLC0415
 
     paket = {**meta, "version": 2, "merkmale": MERKMALE, "stationen": modell["stationen"],
+             "schwellen": SCHWELLEN, "kalib": modell.get("kalib", {}),
              "modelle": {n: modell[n].model_to_string() for n in [*QUANTILE, *SCHWELLEN]}}
     return gzip.compress(json.dumps(paket).encode("utf-8"))
 
 
-def laden_modell(pfad: Path) -> dict | None:
+def laden_modell(pfad: Path, streng: bool = True) -> dict | None:
+    """streng=False lädt auch ältere Modelle mit weniger Schwellen (für die Bewertung des Vortags)."""
     import gzip  # noqa: PLC0415
     import json  # noqa: PLC0415
 
@@ -150,10 +183,10 @@ def laden_modell(pfad: Path) -> dict | None:
         import lightgbm as lgb  # noqa: PLC0415
 
         paket = json.loads(gzip.decompress(Path(pfad).read_bytes()))
-        if paket.get("merkmale") != MERKMALE:
+        if paket.get("merkmale") != MERKMALE or (streng and paket.get("schwellen") != SCHWELLEN):
             return None  # Modell passt nicht zum Code: lieber Tabelle nehmen
         modell = {n: lgb.Booster(model_str=s) for n, s in paket.pop("modelle").items()}
-        return {**modell, "stationen": paket["stationen"], "meta": paket}
+        return {**modell, "stationen": paket["stationen"], "kalib": paket.pop("kalib", {}), "meta": paket}
     except Exception as e:  # noqa: BLE001 — ohne Modell läuft die Live-Seite mit der Tabelle weiter
         print(f"Prognosemodell nicht geladen: {e}")
         return None

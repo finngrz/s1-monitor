@@ -1,6 +1,6 @@
 # Methodik
 
-Version 1.1 · Stand 21.12.2026
+Version 1.2 · Stand 21.12.2026
 
 Grundsatz: Rohdaten werden unverändert gespeichert. Alle Definitionen werden erst bei der
 Auswertung angewendet und können daher geändert werden, ohne Daten zu verlieren. Jede
@@ -287,13 +287,32 @@ gelernt, jeweils nur aus früheren Tagen (wie im Betrieb).
 | Treffer in der angezeigten Spanne | – | 84 % (20–80 %) | 91 % (10–90 %, Soll 80 %) |
 
 Kalibrierung „mindestens 5 min“: vorhergesagt 3 / 7 / 14 / 25 / 39 / 59 / 90 % → eingetreten
-3 / 8 / 13 / 21 / 35 / 56 / 87 %. Im mittleren Bereich leicht zu pessimistisch (wird vor den Quoten
-nachkalibriert). Die Spanne ist durch das Runden auf ganze Minuten etwas breiter als nötig.
+3 / 8 / 13 / 21 / 35 / 56 / 87 %. Im mittleren Bereich leicht zu pessimistisch. Die Spanne ist durch das
+Runden auf ganze Minuten etwas breiter als nötig.
+
+### Verteilung, Quoten und Anschluss-Wahrscheinlichkeit (ab 21.12.2026, Version 1.2)
+
+- Das Modell schätzt je Abfahrt P(mindestens k Minuten) für k = 1, 2, 3, 4, 5, 6, 8, 10, 15 (je ein
+  Klassifikationsmodell, danach monoton gemacht). Die Live-Seite füllt die Lücken geometrisch und erhält
+  so eine Verteilung über 0–16 Minuten (16 = 16 und mehr).
+- **Faire Quote** = 1 ÷ Wahrscheinlichkeit, ohne Marge; nur Anzeige.
+- **Anschluss in Ohlsdorf**: P(Ankunftsverspätung − Abfahrtsverspätung ≤ geplanter Puffer nach Abzug
+  der Umstiegszeit, in ganzen Minuten). Beide Züge werden als unabhängig behandelt; da Verspätungen oft
+  beide treffen, ist der Wert eher vorsichtig. ✓ ab 90 %, sonst ⚠.
+- **Nachkalibrierung geprüft und verworfen**: Isotone Regression auf Vorhersagen eines Hilfsmodells
+  für die jeweils letzten 7 Tage. Test 07.–20.12. (zwei Blöcke, je 7 Tage): Brier-Score mindestens 3 / 5 /
+  10 min ohne 0,1583 / 0,1007 / 0,0368, mit 0,1600 / 0,1025 / 0,0370. Der Betrieb ändert sich von Woche
+  zu Woche stärker, als die Kalibrierung ausgleichen kann. Der Code bleibt (abgeschaltet).
+- **Tägliche Quoten-Kontrolle**: `ergebnisse/quoten_kalibrierung.csv` – je Tag, Schwelle (3/5/10 min) und
+  Klasse der Wahrscheinlichkeit: vorhergesagt gegen eingetreten. Die Live-Seite zeigt die letzten 14 Tage.
+- Der Gesundheits-Check meldet, wenn die Live-Seite ohne Modell rechnet (Kennzeichen im Commit des
+  Zweigs `live`, ohne Daten).
 
 ## Änderungsprotokoll
 
 | Datum | Version | Änderung |
 | --- | --- | --- |
+| 21.12.2026 | 1.2 | Verteilung je Abfahrt, faire Quoten, Anschluss-Wahrscheinlichkeit Ohlsdorf, tägliche Quoten-Kontrolle; Nachkalibrierung getestet und verworfen |
 | 21.12.2026 | 1.1 | Prognosemodell Version 2 (Gradient Boosting, Spannen und Wahrscheinlichkeiten, tägliches Training) ersetzt die Tabelle auf der Live-Seite |
 | 05.11.2026 | 0.9 | Flattern der Schnittstelle erkannt und bereinigt (Endstand Version 4); Poppenbüttel-Teil geprüft; freie Streckenwahl |
 | 19.12.2026 | 1.0 | Fahrplanwechsel 13.12.: Startabfahrten aus Zugherkunft, Soll-Minutensprung, Ohlsdorf-Trennung (Endstand 6–8); Umstiegs-Auswertung Ohlsdorf; Live-Seite mit Umstieg |

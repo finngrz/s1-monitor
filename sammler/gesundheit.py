@@ -123,6 +123,8 @@ def live_pruefen(probleme: list[str]) -> float | None:
             return None  # Live-Seite (noch) nicht eingerichtet
         r.raise_for_status()
         zeit = datetime.fromisoformat(r.json()["commit"]["commit"]["committer"]["date"].replace("Z", "+00:00"))
+        if r.json()["commit"]["commit"]["message"] == "Live-Stand (Tabelle)":
+            probleme.append("Live-Seite rechnet ohne Prognosemodell (nur Tabelle): Modell fehlt oder ließ sich nicht laden")
     except Exception as f:  # noqa: BLE001
         print(f"::warning title=Live-Seite::Prüfung nicht möglich ({type(f).__name__})")
         return None

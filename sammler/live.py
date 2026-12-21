@@ -159,8 +159,8 @@ class LiveStand:
             print(f"Modell-Vorhersage fehlgeschlagen: {e}")
             return
         for k, r in zip(schl, v.itertuples(index=False)):
-            self.prog[k] = {"erwartet": r.mitte, "von": r.q10, "bis": r.q90,
-                            "p_ab3": r.p_ab3, "p_ab5": r.p_ab5, "p_ab10": r.p_ab10}
+            self.prog[k] = {"erwartet": r.mitte, "von": r.q10, "bis": r.q90, "p_ab5": r.p_ab5,
+                            "ueber": [int(round(getattr(r, n) * 1000)) for n in pm.SCHWELLEN]}
 
     def abfahrten(self, ansicht: dict, jetzt_utc: datetime) -> list[dict]:
         return self.liste(ansicht["station"], ansicht["richtung"], jetzt_utc, self.cfg.get("vorschau_min", 45),
@@ -187,8 +187,7 @@ class LiveStand:
             m = self.prog.get(schl)
             if m:  # Modell: Median, Spanne 10–90 % auf ganze Minuten (Verspätungen werden minutengenau gemeldet)
                 z = {"erwartet": m["erwartet"], "von": round(m["von"]), "bis": max(round(m["bis"]), round(m["von"])),
-                     "anteil_ab5": round(m["p_ab5"], 3), "n": None, "zelle": "modell",
-                     "p_ab3": round(m["p_ab3"], 3), "p_ab10": round(m["p_ab10"], 3)}
+                     "anteil_ab5": round(m["p_ab5"], 3), "n": None, "zelle": "modell", "ueber": m["ueber"]}
                 erwartet = z["erwartet"]
             else:
                 z = lg.nachschlagen(self.tabelle, st, vorlauf, app_min, lage_jetzt, d.get("herkunft"))
@@ -203,7 +202,7 @@ class LiveStand:
                 "anteil_ab5": None if not z else z["anteil_ab5"], "faelle": None if not z else z["n"],
                 "zelle": None if not z else z["zelle"], "vorlauf_min": round(max(vorlauf, 0)), "lage_min": lage_jetzt,
                 "ampel": ampel, "ausfall": d["ausfall"], "ziel": " | ".join(sorted(d["ziele"])), "start": start,
-                "p_ab3": None if not z else z.get("p_ab3"), "p_ab10": None if not z else z.get("p_ab10")})
+                "ueber": None if not z else z.get("ueber")})
             if len(liste) >= max_n:
                 break
         return liste
@@ -219,7 +218,7 @@ class LiveStand:
                     erg.setdefault(st, {})[g] = [
                         [x["soll_utc"][11:16], x["app_min"], x["erwartet_min"], x["von_min"], x["bis_min"],
                          x["anteil_ab5"], x["faelle"], x["zelle"], int(x["ausfall"]), x["ziel"], x["soll_utc"],
-                         int(x["start"]), x["p_ab3"], x["p_ab10"]] for x in l]
+                         int(x["start"]), x["ueber"]] for x in l]
         return erg
 
     def schnappschuss(self, jetzt_utc: datetime) -> dict:
@@ -237,10 +236,11 @@ class LiveStand:
                            "startbahnhof": a["station"] in lg.STARTBAHNHOEFE, "abfahrten": self.abfahrten(a, jetzt_utc)}
                           for a in self.cfg.get("ansichten", [])],
             "tabelle": {k: self.tabelle.get(k) for k in ("tage", "erster_tag", "letzter_tag", "abfahrten", "bewertung")},
-            "modell": None if not self.modell else {k: self.modell["meta"].get(k) for k in ("tage", "erster_tag", "letzter_tag", "faelle")},
+            "modell": None if not self.modell else {**{k: self.modell["meta"].get(k) for k in ("tage", "erster_tag", "letzter_tag", "faelle")},
+                                                    "schwellen": list(self.modell["meta"].get("schwellen", {}).values())},
             # Felder je Abfahrt: Soll (UTC hh:mm), App, Erwartet, von, bis, P(ab 5 min), Fälle (Tabelle), Zelle
             # („modell“ oder Tabellenzelle), Ausfall, Ziele, Soll ISO, Startabfahrt (1 = Zug beginnt hier),
-            # P(ab 3 min), P(ab 10 min)
+            # Verteilung: Wahrscheinlichkeit in Promille für mindestens 1, 2, 3, 4, 5, 6, 8, 10, 15 min (modell.schwellen)
             "stationen": self.alle_stationen(jetzt_utc),
             "lage_min": {g: lage[g]["mittel_min"] for g in lage},
         }
@@ -265,14 +265,14 @@ class LiveVeroeffentlichung:
         r = self.sitzung.request(methode, f"https://api.github.com/repos/{self.repo}/{pfad}", json=json_ or None, timeout=20)
         return r
 
-    def _hochladen(self, inhalt: str) -> None:
+    def _hochladen(self, inhalt: str, nachricht: str = "Live-Stand") -> None:
         try:
             blob = self._api("POST", "git/blobs", content=inhalt, encoding="utf-8")
             blob.raise_for_status()
             baum = self._api("POST", "git/trees", tree=[{"path": "live.json", "mode": "100644", "type": "blob",
                                                           "sha": blob.json()["sha"]}])
             baum.raise_for_status()
-            commit = self._api("POST", "git/commits", message="Live-Stand", tree=baum.json()["sha"], parents=[])
+            commit = self._api("POST", "git/commits", message=nachricht, tree=baum.json()["sha"], parents=[])
             commit.raise_for_status()
             sha = commit.json()["sha"]
             ref = self._api("PATCH", f"git/refs/heads/{self.zweig}", sha=sha, force=True)
@@ -290,7 +290,9 @@ class LiveVeroeffentlichung:
         klartext = gzip.compress(json.dumps(schnappschuss, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
         paket, self.schluessel = verschluesseln(klartext, self.passwort, self.salz, self.schluessel)
         paket["gzip"] = True
-        self.faden = threading.Thread(target=self._hochladen, args=(json.dumps(paket),), daemon=True)
+        # Klartext-Hinweis im Commit (ohne Daten), damit der Gesundheits-Check sieht, ob das Modell rechnet
+        nachricht = "Live-Stand (Modell)" if schnappschuss.get("modell") else "Live-Stand (Tabelle)"
+        self.faden = threading.Thread(target=self._hochladen, args=(json.dumps(paket), nachricht), daemon=True)
         self.faden.start()
         return True
 

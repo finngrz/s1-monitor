@@ -75,6 +75,9 @@
   .chip-status { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 0 7px; margin-left: 4px; }
   .chip-status.sicher { background: var(--gruen-bg); color: var(--gruen); }
   .chip-status.knapp { background: var(--gelb-bg); color: var(--gelb); }
+  table.quoten { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; }
+  table.quoten th, table.quoten td { text-align: left; padding: 3px 6px 3px 0; border-bottom: 1px solid var(--linie, #ddd); }
+  table.quoten td:nth-child(n+2), table.quoten th:nth-child(n+2) { text-align: right; }
   .an b { font-size: 15px; }
   .i { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0;
        margin-left: 4px; border-radius: 50%; border: 1px solid var(--leise); background: transparent; color: var(--leise);
@@ -286,10 +289,45 @@ function ankunft(d, p, eintrag) {
     for (const x of liste) { const abw = Math.abs(zeitMs(x) - geplant); if (abw < best) { best = abw; treffer = x; } }
     if (treffer) {
       const rest = (k === p.halte.length - 1 ? 0 : anSekunden(p.halte.slice(k))) * 1000 - (k === p.halte.length - 1 ? (F.haltezeit_s[ziel] || 0) * 1000 : 0);
-      return { plan: new Date(zeitMs(treffer) + rest), erw: treffer[2], bis: treffer[4], quelle: halt };
+      return { plan: new Date(zeitMs(treffer) + rest), erw: treffer[2], bis: treffer[4], quelle: halt, ueber: treffer[12] };
     }
   }
-  return { plan: new Date(ab.getTime() + anSekunden(p.halte) * 1000), erw: eintrag[2], bis: eintrag[4], quelle: null };
+  return { plan: new Date(ab.getTime() + anSekunden(p.halte) * 1000), erw: eintrag[2], bis: eintrag[4], quelle: null, ueber: eintrag[12] };
+}
+
+// ---------------------------------------------------------------- Wahrscheinlichkeiten und Quoten
+// Das Modell liefert je Abfahrt die Wahrscheinlichkeit (Promille) für mindestens 1, 2, 3, 4, 5, 6, 8, 10, 15 min.
+// Daraus wird eine Verteilung über 0…16 Minuten (16 = 16 und mehr); Lücken werden geometrisch gefüllt.
+function verteilung(ueber) {
+  if (!ueber) return null;
+  const K = (letzterStand && letzterStand.modell && letzterStand.modell.schwellen) || [1, 2, 3, 4, 5, 6, 8, 10, 15];
+  const S = new Array(17).fill(null); S[0] = 1;
+  K.forEach((k, i) => { if (k <= 15) S[k] = Math.max(ueber[i] / 1000, 1e-5); });
+  let last = 0;
+  for (let k = 1; k <= 15; k++) if (S[k] != null) {
+    for (let j = last + 1; j < k; j++) S[j] = S[last] * Math.pow(S[k] / S[last], (j - last) / (k - last));
+    last = k;
+  }
+  S[16] = S[15] * Math.min(1, Math.pow(S[15] / Math.max(S[10], 1e-5), 1 / 5));
+  const p = [];
+  for (let k = 0; k < 16; k++) p.push(Math.max(0, S[k] - S[k + 1]));
+  p.push(S[16]);
+  return p;
+}
+// Wahrscheinlichkeit, dass der Anschluss klappt: Ankunftsverspätung a minus Abfahrtsverspätung b darf den
+// geplanten Puffer (in Minuten, nach Abzug der Umstiegszeit) nicht übersteigen. Beide Züge unabhängig angenommen.
+function pAnschluss(pa, pb, puffer) {
+  if (!pa || !pb) return null;
+  let s = 0;
+  for (let a = 0; a < pa.length; a++) for (let b = 0; b < pb.length; b++) if (a - b <= puffer) s += pa[a] * pb[b];
+  return Math.min(1, s);
+}
+const quote = (p) => p == null ? "–" : p < 0.01 ? "über 100" : p > 0.99 ? "1,01" : (1 / p).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const prozent = (p) => p == null ? "–" : p < 0.01 ? "unter 1 %" : p > 0.99 ? "über 99 %" : Math.round(p * 100) + " %";
+function ueberK(ueber, k) {
+  const K = (letzterStand && letzterStand.modell && letzterStand.modell.schwellen) || [1, 2, 3, 4, 5, 6, 8, 10, 15];
+  const i = K.indexOf(k);
+  return !ueber || i < 0 ? null : ueber[i] / 1000;
 }
 
 // ---------------------------------------------------------------- Umstieg in Ohlsdorf (seit 13.12.2026)
@@ -324,9 +362,12 @@ function verbindungen(d, start, ziel) {
       if (!x2) { opts.push({ typ: "umstieg", x, p: p1, an1, offen: ankErw + u > bekanntBis, ab: zeitMs(x) }); continue; }
       const abErw2 = plusMin(zeitMs(x2), x2[2]), abFrueh2 = plusMin(zeitMs(x2), x2[3] ?? 0);
       const an2 = ankunft(d, p2, x2);
-      opts.push({ typ: "umstieg", x, p: p1, an1, x2, p2, an2, ab: zeitMs(x),
-        status: ankSpaet + u <= abFrueh2 ? "sicher" : "knapp", puffer: Math.round((abErw2 - ankErw) / 60000),
-        verpasst: geplant && geplant !== x2 && zeitMs(geplant) < zeitMs(x2) ? geplant : null,
+      // Wahrscheinlichkeit aus dem Modell: geplanter Puffer in ganzen Minuten nach Abzug der Umstiegszeit
+      const pKlappt = (y) => pAnschluss(verteilung(an1.ueber), verteilung(y[12]), Math.floor((zeitMs(y) - an1.plan.getTime() - u) / 60000));
+      const pk = pKlappt(x2), verp = geplant && geplant !== x2 && zeitMs(geplant) < zeitMs(x2) ? geplant : null;
+      opts.push({ typ: "umstieg", x, p: p1, an1, x2, p2, an2, ab: zeitMs(x), pk,
+        status: pk != null ? (pk >= 0.9 ? "sicher" : "knapp") : ankSpaet + u <= abFrueh2 ? "sicher" : "knapp", puffer: Math.round((abErw2 - ankErw) / 60000),
+        verpasst: verp, pVerpasst: verp ? pKlappt(verp) : null,
         anPlan: geplant ? ankunft(d, p2, geplant).plan : an2.plan });
     }
   }
@@ -365,7 +406,7 @@ function strecke(d) {
   zeilenDaten = {};
   const zeilen = opts.length ? opts.map((v, xi) => {
     const x = v.x, g = v.p.g;
-    const o = { soll: hhmm(new Date(x[10])), app_min: x[1], erwartet_min: x[2], von_min: x[3], bis_min: x[4], anteil_ab5: x[5], faelle: x[6], zelle: x[7], ausfall: !!x[8], p_ab3: x[12], p_ab10: x[13], lage_min: (d.lage_min || {})[x[11] ? (g === "west" ? "ost" : "west") : g] };
+    const o = { soll: hhmm(new Date(x[10])), app_min: x[1], erwartet_min: x[2], von_min: x[3], bis_min: x[4], anteil_ab5: x[5], faelle: x[6], zelle: x[7], ausfall: !!x[8], ueber: x[12], lage_min: (d.lage_min || {})[x[11] ? (g === "west" ? "ost" : "west") : g] };
     zeilenDaten["r-" + xi] = { station: wahl[0], x: o };
     const ampel = o.ausfall ? "ausfall" : o.erwartet_min < 3 ? "gruen" : o.erwartet_min < 6 ? "gelb" : "rot";
     const app = o.ausfall ? "fällt aus" : o.app_min == null ? "–" : minuten(o.app_min);
@@ -384,8 +425,8 @@ function strecke(d) {
       anText = ist > v.anPlan.getTime() + 30000 ? `<b>≈ ${hhmm(new Date(ist))}</b><div class="spanne">Plan ${hhmm(v.anPlan)}</div>` : `<b>${hhmm(v.anPlan)}</b>`;
       const weiter = hhmm(new Date(zeitMs(v.x2))) + (v.x2[2] > 0 ? ` (${minuten(v.x2[2])})` : "");
       umText = `<div class="umstieg">↳ Umstieg Ohlsdorf: an ≈ ${hhmm(new Date(plusMin(v.an1.plan.getTime(), v.an1.erw)))}, weiter ${weiter} Richtung ${enden(v.x2[9])[0]} · ${v.puffer} min
-        <span class="chip-status ${v.status}">${v.status === "sicher" ? "✓ sicher" : "⚠ knapp"}</span>${ib("umstieg", "Umstieg")}`
-        + (v.verpasst ? `<div class="tipp">Planmäßiger Anschluss ${hhmm(new Date(zeitMs(v.verpasst)))} wird voraussichtlich verpasst</div>` : "") + `</div>`;
+        <span class="chip-status ${v.status}">${v.status === "sicher" ? "✓" : "⚠"} ${v.pk != null ? `klappt zu ${prozent(v.pk)} · Quote ${quote(v.pk)}` : v.status}</span>${ib("umstieg", "Umstieg")}`
+        + (v.verpasst ? `<div class="tipp">Planmäßiger Anschluss ${hhmm(new Date(zeitMs(v.verpasst)))} wird voraussichtlich verpasst${v.pVerpasst != null ? ` (Chance ${prozent(v.pVerpasst)})` : ""}</div>` : "") + `</div>`;
     } else if (!o.ausfall) {
       anText = `<span class="leise">offen</span>`;
       umText = `<div class="umstieg">↳ Umstieg Ohlsdorf: an ≈ ${hhmm(new Date(plusMin(v.an1.plan.getTime(), v.an1.erw)))}, ${v.offen ? "Anschluss liegt noch außerhalb der Live-Daten (über 60 min)" : "kein passender Anschluss in den Live-Daten"}${ib("umstieg", "Umstieg")}</div>`;
@@ -451,15 +492,22 @@ const INFO = {
       <li>Auf 2 Minuten genau: ${pz(bw.treffer2_prognose)} (App: ${pz(bw.treffer2_app)})</li>
       <li>Tatsächliche Verspätung lag in der Spanne „meist X–Y“: ${pz(bw.in_spanne)}</li>
       <li>Züge mit 6+ Minuten: ${pz(bw.warn_prognose_erkannt)} rechtzeitig gewarnt (App: ${pz(bw.warn_app_erkannt)}); ${pz(bw.warn_prognose_berechtigt)} der Warnungen berechtigt</li></ul>
-      ${bw.abw_modell != null ? `<p><b>Prognosemodell</b> (seit Dezember, ebenfalls nur aus früheren Tagen gelernt): Abweichung im Schnitt <b>${mn(bw.abw_modell)} min</b>, auf 2 Minuten genau ${pz(bw.treffer2_modell)}, in der Spanne „meist X–Y“ ${pz(bw.in_spanne_modell)} (Soll: etwa 80 %).</p>` : ""}
+      ${bw.abw_modell != null ? `<p><b>Prognosemodell</b> (live seit 21.12., letzte ${bw.modell_tage} Tage, nur aus früheren Tagen gelernt): Abweichung im Schnitt <b>${mn(bw.abw_modell)} min</b> (App an denselben Tagen ${mn(bw.abw_app)} min), auf 2 Minuten genau ${pz(bw.treffer2_modell)}, in der Spanne „meist X–Y“ ${pz(bw.in_spanne_modell)} (Soll: etwa 80 %).</p>` : ""}
+      ${bw.quoten && bw.quoten.length ? `<p><b>Stimmen die Quoten?</b> Vorhergesagte Wahrscheinlichkeit gegen tatsächlich eingetreten, letzte 14 Tage:</p>
+        <table class="quoten"><tr><th>Ereignis</th><th>vorhergesagt</th><th>eingetreten</th><th>Fälle</th></tr>
+        ${bw.quoten.filter((q) => q.min === 5).map((q) => `<tr><td>mindestens ${q.min} min</td><td>${pz(q.vorhergesagt)}</td><td>${pz(q.eingetreten)}</td><td>${q.n.toLocaleString("de-DE")}</td></tr>`).join("")}</table>` : ""}
       <p>Alle Tageswerte stehen in ergebnisse/prognose_bewertung.csv. Damit lässt sich jede Änderung an der Berechnung vorher prüfen.</p>`];
   },
   umstieg: ["Umstieg in Ohlsdorf", `<p>Seit dem 13.12.2026 (laut hvv bis voraussichtlich 2028) fahren keine durchgehenden Züge mehr nach Poppenbüttel: Zwischen Ohlsdorf und Poppenbüttel pendelt ein eigener Zug, in Ohlsdorf wird umgestiegen.</p>
     <p>Die Seite sucht für jede Abfahrt den ersten Anschluss in Ohlsdorf, der nach der <b>erwarteten</b> Ankunft plus Mindest-Umstiegszeit <b>erwartet</b> abfährt (Verspätungen beider Züge berücksichtigt). Die Mindest-Umstiegszeit stellst du oben ein; sie wird auf diesem Gerät gespeichert.</p>
-    <ul><li><b>✓ sicher</b>: Auch wenn dein Zug am oberen Ende seiner üblichen Spanne ankommt und der Anschluss am unteren Ende abfährt, reicht die Zeit.</li>
-    <li><b>⚠ knapp</b>: Nach Erwartung reicht es, im ungünstigen Fall nicht.</li>
+    <ul><li><b>klappt zu X %</b>: Wahrscheinlichkeit aus dem Prognosemodell. Es kennt für beide Züge die Verteilung der Verspätung und rechnet aus, wie oft dein Zug spätestens Umstiegszeit vor der Abfahrt des Anschlusses ankommt. Beide Züge werden dabei als unabhängig behandelt; weil Verspätungen oft beide Züge treffen, ist der Wert eher vorsichtig.</li>
+    <li><b>✓</b> ab 90 %, sonst <b>⚠</b>. Die Quote ist 1 ÷ Wahrscheinlichkeit.</li>
+    <li>Ohne Modell (Ausweichbetrieb): <b>✓ sicher</b>, wenn es auch im ungünstigen Fall der üblichen Spannen reicht, sonst <b>⚠ knapp</b>.</li>
     <li><b>Planmäßiger Anschluss wird verpasst</b>: Laut Fahrplan hättest du einen früheren Zug erreicht; wegen der Verspätung klappt das voraussichtlich nicht.</li></ul>
     <p>Bei „Ankunft“ steht als „Plan“ die Ankunft, die der Fahrplan mit dem planmäßigen Anschluss verspricht. Ob Anschlusszüge aufeinander warten, ist nicht bekannt und nicht eingerechnet. Anschlüsse über 60 Minuten voraus stehen noch nicht in den Live-Daten.</p>`],
+  quoten: ["Wahrscheinlichkeiten und Quoten", `<p>Das Prognosemodell schätzt für jede Abfahrt, wie wahrscheinlich mindestens 1, 2, 3, 4, 5, 6, 8, 10 und 15 Minuten Verspätung sind. Im Test über 14 Tage trafen sie gut: Von Zügen mit vorhergesagt 25 % für „mindestens 5 min“ kamen 21 % so spät, bei 59 % waren es 56 %, bei 90 % waren es 87 % – also eher etwas vorsichtig.</p>
+    <p>Die <b>faire Quote</b> ist 1 ÷ Wahrscheinlichkeit: Bei 25 % ist sie 4,00. Wer bei dieser Quote auf lange Sicht immer setzen würde, gewinnt und verliert im Mittel nichts. Buchmacher und Versicherer rechnen einen Aufschlag dazu, hier nicht.</p>
+    <p>Ob die Quoten stimmen, wird jeden Tag geprüft: Ereignisse mit 25 % sollten auch in etwa einem Viertel der Fälle eintreten (Kontrolle unter „Wie oft lag die Prognose richtig?“).</p>`],
   ankunft: ["Ankunft", `<p><b>Plan</b>: Ankunftszeit laut Fahrplan. Berechnet aus den typischen Fahrzeiten zwischen den Stationen im offiziellen Fahrplan (hvv Open Data) und, wo möglich, aus der Planzeit desselben Zuges an deinem Ziel.</p>
     <p><b>≈</b>: erwartete Ankunft = Plan + erwartete Verspätung. Wenn derselbe Zug am Ziel (bzw. am letzten Halt davor) schon in den Live-Daten steht, gilt dessen Erwartung, sonst die an deiner Startstation. Aufholen oder weiteres Verspäten unterwegs ist darin nur enthalten, soweit es sich in den Live-Daten schon zeigt.</p>
     <p>Die Schnittstelle liefert keine Ankunftszeiten, nur Abfahrten. Die Ankunft ist deshalb immer eine Schätzung, meist auf ±1 Minute genau.</p>`],
@@ -488,7 +536,12 @@ function abfahrtInfo(a, x) {
     return [`${x.soll} ab ${a.station}`, `<p>Erwartung des Prognosemodells${m.tage ? `, gelernt aus ${m.tage} Tagen (${datum(m.erster_tag)} bis ${datum(m.letzter_tag)})` : ""}:</p>
     <ul><li>am wahrscheinlichsten: <b>${minuten(x.erwartet_min)} min</b> (Median)</li>
     <li>in 8 von 10 Fällen zwischen ${x.von_min} und ${x.bis_min} min</li>
-    <li>mindestens 3 min: ${pz(x.p_ab3)} · mindestens 5 min: ${pz(x.anteil_ab5)} · mindestens 10 min: ${pz(x.p_ab10)}</li></ul>
+</ul>
+    ${x.ueber ? `<table class="quoten"><tr><th>Ereignis</th><th>Wahrscheinlichkeit</th><th>Quote</th></tr>
+      ${[["pünktlich (unter 3 min)", 1 - ueberK(x.ueber, 3)], ["mindestens 3 min", ueberK(x.ueber, 3)], ["mindestens 5 min", ueberK(x.ueber, 5)],
+         ["mindestens 10 min", ueberK(x.ueber, 10)], ["mindestens 15 min", ueberK(x.ueber, 15)]]
+        .map(([t, p]) => `<tr><td>${t}</td><td>${prozent(p)}</td><td><b>${quote(p)}</b></td></tr>`).join("")}</table>
+      <p class="leise">Faire Quote = 1 ÷ Wahrscheinlichkeit, ohne Marge. Nur zur Anschauung, keine Wetten.<button class="i" data-info="quoten" aria-label="Erklärung: Quoten">i</button></p>` : ""}
     <p>Berücksichtigt: App-Anzeige${x.app_min != null ? ` (gerade ${minuten(x.app_min)} min)` : " (keine)"}, Lage der Linie${x.lage_min != null ? ` (Ø ${x.lage_min.toLocaleString("de-DE")} min)` : ""}, Station, Richtung, Zeit bis zur Abfahrt, Uhrzeit und Wochentag.</p>`];
   }
   if (x.zelle === undefined && x.faelle) return [`${x.soll} ab ${a.station}`, `<p>Grundlage: ${Number(x.faelle).toLocaleString("de-DE")} vergleichbare Fälle. Sie waren im Mittel ${minuten(x.erwartet_min)} min zu spät, die mittlere Spanne war ${x.von_min} bis ${x.bis_min} min. Die genauen Merkmale erscheinen ab dem nächsten Sammel-Lauf.</p>`];

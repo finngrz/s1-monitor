@@ -64,16 +64,18 @@ def main() -> int:
     f = pm.laden(Path(a.endstand))
     pruef = f[f["datum"] >= a.pruef_ab]
     tage = sorted(pruef["datum"].unique())
-    vs, ts = [], []
+    vs, ts, roh_modelle = [], [], []
     # Rollend wie im Betrieb: alle `schritt` Tage neu lernen, nur mit Tagen davor
     for i in range(0, len(tage), a.schritt):
         block = tage[i:i + a.schritt]
         lern, p = f[f["datum"] < block[0]], pruef[pruef["datum"].isin(block)]
         print(f"lerne bis {block[0]} ({lern['datum'].nunique()} Tage), prüfe {block[0]}–{block[-1]}", flush=True)
-        vs.append(pm.vorhersagen(pm.trainieren(lern, a.halbwert or None), p))
+        m_ = pm.trainieren(lern, a.halbwert or None)
+        roh_modelle.append((m_, block))
+        vs.append(pm.vorhersagen(m_, p))
         ts.append(tabelle_vorhersage(lern, p))
     v, t = pd.concat(vs).loc[pruef.index], pd.concat(ts).loc[pruef.index]
-    modell = pm.trainieren(f[f["datum"] < tage[0]], a.halbwert or None)
+    modell = roh_modelle[0][0]
     y = pruef["y"].to_numpy()
 
     zeilen = []
@@ -86,18 +88,23 @@ def main() -> int:
             {"gruppe": name, "verfahren": "App", **kennzahlen(y[mask], app, p5=(app >= 5))},
             {"gruppe": name, "verfahren": "Tabelle", **kennzahlen(y[mask], t["erwartet"].to_numpy()[mask], t["von"].to_numpy()[mask],
                                                                t["bis"].to_numpy()[mask], t["p5"].to_numpy()[mask])},
-            {"gruppe": name, "verfahren": "Modell", **kennzahlen(y[mask], v["mitte"].to_numpy()[mask], v["von"].to_numpy()[mask],
-                                                              v["bis"].to_numpy()[mask], v["p_ab5"].to_numpy()[mask],
+            {"gruppe": name, "verfahren": "Modell", **kennzahlen(y[mask], v["mitte"].to_numpy()[mask], v["q10"].to_numpy()[mask],
+                                                              v["q90"].to_numpy()[mask], v["p_ab5"].to_numpy()[mask],
                                                               v["q10"].to_numpy()[mask], v["q90"].to_numpy()[mask])}]
     e = pd.DataFrame(zeilen)
     pd.set_option("display.width", 200)
     print(e.round(3).to_string(index=False))
 
-    # Kalibrierung P(≥5 min): vorhergesagt vs. eingetreten
-    o = (y >= 5)
-    kl = pd.cut(v["p_ab5"], [0, .05, .1, .2, .3, .5, .7, 1.0], include_lowest=True)
-    print(pd.DataFrame({"klasse": kl, "p": v["p_ab5"], "o": o}).groupby("klasse", observed=True).agg(
-        n=("o", "size"), vorhergesagt=("p", "mean"), eingetreten=("o", "mean")).round(3))
+    vr = pd.concat([pm.vorhersagen(m_, pruef[pruef["datum"].isin(b)], roh=True) for m_, b in roh_modelle]).loc[pruef.index]
+    for k in (3, 5, 10):
+        print(f"Brier mindestens {k} min: ohne Nachkalibrierung {np.mean((vr[f'p_ab{k}'] - (y >= k)) ** 2):.4f}, "
+              f"mit {np.mean((v[f'p_ab{k}'] - (y >= k)) ** 2):.4f}")
+    for k in (3, 5, 10):  # Kalibrierung: vorhergesagt vs. eingetreten
+        o, pk = (y >= k), v[f"p_ab{k}"]
+        kl = pd.cut(pk, [0, .05, .1, .2, .3, .5, .7, 1.0], include_lowest=True)
+        print(f"mindestens {k} min, Brier {np.mean((pk - o) ** 2):.4f}")
+        print(pd.DataFrame({"klasse": kl, "p": pk, "o": o}).groupby("klasse", observed=True).agg(
+            n=("o", "size"), vorhergesagt=("p", "mean"), eingetreten=("o", "mean")).round(3))
     imp = pd.Series(modell["mitte"].feature_importance("gain"), index=pm.MERKMALE).sort_values(ascending=False)
     print((imp / imp.sum()).round(3))
     return 0

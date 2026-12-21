@@ -109,7 +109,11 @@ def bewertung_lesen() -> dict | None:
         return None
     import prognose_bewertung as pb  # noqa: PLC0415
 
-    return pb.zusammenfassung(pd.read_csv(pfad, dtype={"datum": str}))
+    erg = pb.zusammenfassung(pd.read_csv(pfad, dtype={"datum": str}))
+    qp = pfad.parent / "quoten_kalibrierung.csv"
+    if erg and qp.exists():
+        erg["quoten"] = pb.quoten_zusammenfassung(pd.read_csv(qp, dtype={"datum": str}))
+    return erg
 
 
 def main() -> int:

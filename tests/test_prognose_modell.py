@@ -25,7 +25,8 @@ def kuenstliche_faelle(n=4000, seed=0):
     anz = r.integers(0, 8, n).astype(float)
     lage = r.uniform(0, 8, n)
     y = np.clip(anz + (lage > 4) + r.normal(0, 0.5, n), 0, None)
-    return pd.DataFrame({"datum": r.choice(["2026-12-14", "2026-12-15", "2026-12-16"], n),
+    tage = [f"2026-11-{d:02d}" for d in range(10, 31)] + [f"2026-12-{d:02d}" for d in range(1, 5)]
+    return pd.DataFrame({"datum": r.choice(tage, n),
                          "station": r.choice(["Barmbek", "Ohlsdorf"], n), "richtung_gruppe": "ost",
                          "ziel": "Poppenbüttel", "art": "unterwegs", "vorlauf": r.choice([0, 5, 10], n),
                          "stunde": r.uniform(5, 23, n), "anzeige_min_roh": anz, "lage_min": lage,
@@ -41,8 +42,9 @@ def test_training_speichern_laden(tmp_path, monkeypatch):
     pfad.write_bytes(pm.speichern(m, {"tage": 3, "letzter_tag": "2026-12-16"}))
     m2 = pm.laden_modell(pfad)
     v = pm.vorhersagen(m2, f.head(200))
-    assert (v["q10"] <= v["von"]).all() and (v["von"] <= v["mitte"]).all() and (v["bis"] <= v["q90"]).all()
-    assert (v["p_ab10"] <= v["p_ab5"]).all() and (v["p_ab5"] <= v["p_ab3"]).all()
+    assert (v["q10"] <= v["mitte"]).all() and (v["mitte"] <= v["q90"]).all()
+    p = v[list(pm.SCHWELLEN)].to_numpy()
+    assert (np.diff(p, axis=1) <= 1e-12).all()  # mehr Minuten → nie wahrscheinlicher
     # das Modell hat die eingebaute Regel gelernt: schlechte Lage → mehr Verspätung
     hoch = pm.vorhersagen(m2, f.head(50).assign(anzeige_min_roh=3.0, lage_min=7.0))["mitte"].mean()
     tief = pm.vorhersagen(m2, f.head(50).assign(anzeige_min_roh=3.0, lage_min=1.0))["mitte"].mean()
@@ -60,12 +62,22 @@ def test_live_nutzt_modell(monkeypatch):
                      "soll_utc": JETZT + timedelta(minutes=10 + i), "verspaetung_s": 240, "ausfall": False})
     snap = L.schnappschuss(JETZT)
     x = snap["stationen"]["Barmbek"]["ost"][0]
-    assert len(x) == 14 and x[7] == "modell" and x[6] is None
-    assert 0 <= x[5] <= 1 and x[12] >= x[5] >= x[13]  # P(≥3) ≥ P(≥5) ≥ P(≥10)
+    assert len(x) == 13 and x[7] == "modell" and x[6] is None
+    assert len(x[12]) == len(pm.SCHWELLEN) and sorted(x[12], reverse=True) == x[12]
+    assert x[12][list(pm.SCHWELLEN).index("p_ab5")] == round(x[5] * 1000)
     assert snap["modell"]["tage"] == 3
     # ohne Modell: Tabelle wie bisher, gleiche Feldzahl
     L2 = LiveStand(CFG["live"], REIHE, {})
     L2.aufnehmen({"abfrage_station": "Barmbek", "linie": "S1", "verkehrsmittel": "TRAIN", "richtung": "Poppenbüttel",
                   "soll_utc": JETZT + timedelta(minutes=10), "verspaetung_s": 240, "ausfall": False})
     y = L2.schnappschuss(JETZT)["stationen"]["Barmbek"]["ost"][0]
-    assert len(y) == 14 and y[7] != "modell"
+    assert len(y) == 13 and y[7] != "modell" and y[12] is None
+
+
+def test_kalibrierung(monkeypatch):
+    monkeypatch.setattr(pm, "RUNDEN", 30)
+    monkeypatch.setitem(pm.PARAMS, "min_data_in_leaf", 20)
+    m = pm.trainieren(kuenstliche_faelle(6000), kalibrieren=True)
+    assert set(m["kalib"]) == set(pm.SCHWELLEN)
+    for werte in m["kalib"].values():
+        assert len(werte) == 101 and all(a <= b + 1e-9 for a, b in zip(werte, werte[1:]))

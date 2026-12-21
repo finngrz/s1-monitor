@@ -19,6 +19,10 @@ Kennzahlen für das Modell, das an diesem Tag live galt (vom Workflow aus dem pr
 geholt, gelernt nur aus früheren Tagen), dazu in_spanne_modell (Spanne 10–90 %, Soll etwa 80 %) und
 brier5_modell (Güte der Wahrscheinlichkeit für mindestens 5 Minuten; 0 = perfekt).
 
+Quoten-Kontrolle: ergebnisse/quoten_kalibrierung.csv – je Tag, Schwelle (mindestens 3/5/10 min) und
+Wahrscheinlichkeitsklasse: Zahl der Fälle, mittlere vorhergesagte Wahrscheinlichkeit, Anteil eingetreten.
+Eine Quote stimmt, wenn beide Werte nah beieinander liegen.
+
 Ergebnis: ergebnisse/prognose_bewertung.csv (nur Zählungen und Mittelwerte, keine Einzelfahrten).
 
 Aufruf:  python auswertung/prognose_bewertung.py --endstand <Ordner>
@@ -119,6 +123,27 @@ def kennzahlen_modell(g: pd.DataFrame) -> dict:
         "brier5_tabelle": round(float(np.mean((g["t_p5"].to_numpy() - (y >= 5)) ** 2)), 4)}
 
 
+KLASSEN = [0, .02, .05, .1, .2, .3, .5, .7, .9, 1.0]
+
+
+def quoten_kontrolle(endstand: pd.DataFrame, modell: dict) -> list[dict]:
+    mf = pm.faelle(endstand)
+    if mf.empty:
+        return []
+    v = pm.vorhersagen(modell, mf)
+    zeilen = []
+    for k in (3, 5, 10):
+        n = f"p_ab{k}"
+        if n not in v:
+            continue
+        d = pd.DataFrame({"p": v[n].to_numpy(), "o": (mf["y"] >= k).to_numpy(),
+                          "klasse": pd.cut(v[n], KLASSEN, include_lowest=True).astype(str).to_numpy()})
+        for kl, g in d.groupby("klasse"):
+            zeilen.append({"datum": mf["datum"].iloc[0], "mindestens_min": k, "klasse": kl, "n": len(g),
+                           "vorhergesagt": round(float(g["p"].mean()), 4), "eingetreten": round(float(g["o"].mean()), 4)})
+    return zeilen
+
+
 def bewerten(endstand: pd.DataFrame, tab: dict, modell: dict | None = None) -> list[dict]:
     f = pt.faelle(endstand)
     if f.empty:
@@ -155,9 +180,30 @@ def zusammenfassung(df: pd.DataFrame, tage: int = 7) -> dict | None:
             **{sp: mittel(sp) for sp in ("abw_app", "abw_prognose", "bias_app", "bias_prognose", "treffer2_app",
                                          "treffer2_prognose", "in_spanne", "warn_app_erkannt",
                                          "warn_prognose_erkannt", "warn_prognose_berechtigt")},
-            **({sp: mittel(sp) for sp in ("abw_modell", "bias_modell", "treffer2_modell", "in_spanne_modell",
-                                          "warn_modell_erkannt", "warn_modell_berechtigt", "brier5_modell")}
-               if "abw_modell" in d and d["abw_modell"].notna().all() else {})}
+            **modell_zusammenfassung(df, tage)}
+
+
+def modell_zusammenfassung(df: pd.DataFrame, tage: int = 7) -> dict:
+    """Wie zusammenfassung(), aber nur über Tage, an denen das Modell live war."""
+    if "abw_modell" not in df:
+        return {}
+    d = df[(df["art"] == "unterwegs") & (df["vorlauf"] == 10) & df["abw_modell"].notna()].sort_values("datum").tail(tage)
+    if d.empty:
+        return {}
+    w = d["n"] / d["n"].sum()
+    return {"modell_tage": len(d), **{sp: round(float((d[sp] * w).sum()), 3) for sp in (
+        "abw_modell", "abw_app", "abw_prognose", "treffer2_modell", "in_spanne_modell",
+        "warn_modell_erkannt", "warn_modell_berechtigt", "brier5_modell")}}
+
+
+def quoten_zusammenfassung(q: pd.DataFrame, tage: int = 14) -> list[dict]:
+    """Quoten-Kontrolle der letzten Tage: je Schwelle und Klasse vorhergesagt vs. eingetreten."""
+    q = q[q["datum"] >= sorted(q["datum"].unique())[-tage:][0]]
+    q = q.assign(pv=q["n"] * q["vorhergesagt"], ev=q["n"] * q["eingetreten"])
+    g = q.groupby(["mindestens_min", "klasse"], as_index=False)[["n", "pv", "ev"]].sum()
+    g = g[g["n"] >= 100].sort_values(["mindestens_min", "pv"])
+    return [{"min": int(r.mindestens_min), "n": int(r.n), "vorhergesagt": round(r.pv / r.n, 3),
+             "eingetreten": round(r.ev / r.n, 3)} for r in g.itertuples()]
 
 
 def main() -> int:
@@ -170,8 +216,8 @@ def main() -> int:
     aus = Path(args.ausgabe)
     alt = pd.read_csv(aus, dtype={"datum": str}) if aus.exists() and not args.neu else pd.DataFrame(columns=["datum"])
     erledigt = set(alt["datum"])
-    modell = pm.laden_modell(Path(args.modell)) if args.modell and Path(args.modell).exists() else None
-    neu = []
+    modell = pm.laden_modell(Path(args.modell), streng=False) if args.modell and Path(args.modell).exists() else None
+    neu, quoten = [], []
     for datei in sorted(Path(args.endstand).rglob("*.parquet")):
         tag = datei.stem
         if tag in erledigt:
@@ -180,8 +226,11 @@ def main() -> int:
         if not tab or tab.get("letzter_tag", "9999") >= tag:
             continue  # keine Tabelle oder Tabelle kennt den Tag schon: keine ehrliche Bewertung möglich
         m = modell if modell and modell["meta"]["letzter_tag"] < tag else None
-        zeilen = bewerten(pd.read_parquet(datei), tab, m)
+        endst = pd.read_parquet(datei)
+        zeilen = bewerten(endst, tab, m)
         neu += zeilen
+        if m and zeilen:
+            quoten += quoten_kontrolle(endst, m)
         if zeilen:
             print(f"{tag}: bewertet mit Tabelle bis {tab.get('letzter_tag')}" + (f" und Modell bis {m['meta']['letzter_tag']}" if m else ""))
     if not neu:
@@ -190,6 +239,10 @@ def main() -> int:
     erg = pd.concat([alt, pd.DataFrame(neu)], ignore_index=True).sort_values(["datum", "art", "vorlauf"])
     aus.parent.mkdir(parents=True, exist_ok=True)
     erg.to_csv(aus, index=False)
+    if quoten:
+        qa = aus.parent / "quoten_kalibrierung.csv"
+        alt_q = pd.read_csv(qa, dtype={"datum": str}) if qa.exists() and not args.neu else pd.DataFrame()
+        pd.concat([alt_q, pd.DataFrame(quoten)], ignore_index=True).to_csv(qa, index=False)
     return 0
 
 
