@@ -14,3 +14,4 @@ venv/
 # Zugangsdaten niemals ins Repository
 .env
 *.secret
+modell/

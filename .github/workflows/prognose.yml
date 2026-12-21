@@ -38,7 +38,7 @@ jobs:
     needs: schon
     if: vars.SAMMLER_AKTIV == 'ja' && needs.schon.outputs.erledigt != 'ja'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -63,17 +63,36 @@ jobs:
           sparse-checkout: |
             /endstand/
 
+      - name: Modell holen, das bisher live galt (privat)
+        env:
+          GH_TOKEN: ${{ secrets.DATEN_TOKEN }}
+        run: gh release download prognose-modell -R "${{ vars.DATEN_REPO }}" -p prognose_modell.json.gz -D modell --clobber || echo "Noch kein Modell."
+
       - name: Gestrige Prognosen bewerten
-        run: python auswertung/prognose_bewertung.py --endstand daten/endstand
+        run: python auswertung/prognose_bewertung.py --endstand daten/endstand --modell modell/prognose_modell.json.gz
 
       - name: Tabelle berechnen
         run: python auswertung/prognose_tabelle.py --endstand daten/endstand --ausgabe ergebnisse/prognose_tabelle.json
+
+      - name: Modell neu lernen (Version 2)
+        run: |
+          mkdir -p modell_neu
+          python auswertung/prognose_modell.py --endstand daten/endstand --modell modell_neu/prognose_modell.json.gz --info ergebnisse/prognose_modell.json
+
+      - name: Modell privat ablegen (Release-Datei im Daten-Repository, ohne Git-Verlauf)
+        env:
+          GH_TOKEN: ${{ secrets.DATEN_TOKEN }}
+        run: |
+          R="${{ vars.DATEN_REPO }}"
+          gh release view prognose-modell -R "$R" > /dev/null 2>&1 || \
+            gh release create prognose-modell -R "$R" --title "Prognosemodell (täglich ersetzt)" --notes "Wird vom Workflow prognose.yml täglich überschrieben."
+          gh release upload prognose-modell modell_neu/prognose_modell.json.gz -R "$R" --clobber
 
       - name: Speichern
         run: |
           git config user.name "s1-monitor-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add ergebnisse/prognose_tabelle.json ergebnisse/prognose_bewertung.csv
+          git add ergebnisse/prognose_tabelle.json ergebnisse/prognose_bewertung.csv ergebnisse/prognose_modell.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -q -m "Prognose-Tabelle aktualisiert"
           git pull -q --rebase && git push -q

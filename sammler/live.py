@@ -53,10 +53,12 @@ def entschluesseln(paket: dict, passwort: str) -> bytes:
 
 
 class LiveStand:
-    def __init__(self, cfg: dict, reihenfolge: list[str], tabelle: dict | None):
+    def __init__(self, cfg: dict, reihenfolge: list[str], tabelle: dict | None, modell: dict | None = None):
         self.cfg = cfg
         self.idx = {n: i for i, n in enumerate(reihenfolge)}
         self.tabelle = tabelle or {}
+        self.modell = modell  # lernendes Modell (Version 2); ohne Modell gilt die Tabelle
+        self.prog: dict[tuple, dict] = {}
         self.werte: dict[tuple, dict] = {}  # (Station, Soll, Richtung) -> letzter Stand
         self.meldungen: list[str] = []
 
@@ -128,6 +130,38 @@ class LiveStand:
             return {"mittel_min": None, "n": len(v)}
         return {"mittel_min": round(sum(v) / len(v) / 60, 1), "n": len(v)}
 
+    def modell_rechnen(self, jetzt_utc: datetime) -> None:
+        """Vorhersage des Modells für alle Abfahrten im Vorschau-Fenster, in einem Durchgang."""
+        self.prog = {}
+        if not self.modell:
+            return
+        import prognose_merkmale as pm  # noqa: PLC0415
+
+        lagen = {g: self.lage(g, jetzt_utc) for g in ("west", "ost")}
+        bis = jetzt_utc + timedelta(minutes=max(self.cfg.get("vorschau_alle_min", 60), self.cfg.get("vorschau_min", 45)))
+        schl, zeilen = [], []
+        for k, d in self.werte.items():
+            st, soll, g, _z = k
+            if not (jetzt_utc - timedelta(minutes=5) <= soll <= bis) or d["ausfall"]:
+                continue
+            la = lagen[lg.zulauf(st, g, d.get("herkunft"))]
+            schl.append(k)
+            zeilen.append({"station": st, "richtung_gruppe": g, "ziel": " | ".join(sorted(d["ziele"])),
+                           "start": lg.ist_start(st, d.get("herkunft")), "soll": soll,
+                           "vorlauf_min": (soll - jetzt_utc).total_seconds() / 60,
+                           "app_min": None if d["v"] is None else d["v"] / 60,
+                           "lage_min": la["mittel_min"], "lage_n": la["n"]})
+        if not zeilen:
+            return
+        try:
+            v = pm.vorhersagen(self.modell, pm.live_faelle(zeilen))
+        except Exception as e:  # noqa: BLE001 — Live-Seite fällt auf die Tabelle zurück
+            print(f"Modell-Vorhersage fehlgeschlagen: {e}")
+            return
+        for k, r in zip(schl, v.itertuples(index=False)):
+            self.prog[k] = {"erwartet": r.mitte, "von": r.q10, "bis": r.q90,
+                            "p_ab3": r.p_ab3, "p_ab5": r.p_ab5, "p_ab10": r.p_ab10}
+
     def abfahrten(self, ansicht: dict, jetzt_utc: datetime) -> list[dict]:
         return self.liste(ansicht["station"], ansicht["richtung"], jetzt_utc, self.cfg.get("vorschau_min", 45),
                           self.cfg.get("max_abfahrten", 6), ansicht.get("ziel_enthaelt"))
@@ -138,7 +172,8 @@ class LiveStand:
             lage_cache = {r: self.lage(r, jetzt_utc)["mittel_min"] for r in ("west", "ost")}
         bis = jetzt_utc + timedelta(minutes=vorschau_min)
         liste = []
-        for (s_st, soll, gg, _z), d in sorted(self.werte.items(), key=lambda kv: kv[0][1]):
+        for schl, d in sorted(self.werte.items(), key=lambda kv: kv[0][1]):
+            s_st, soll, gg, _z = schl
             if s_st != st or gg != g or soll > bis:
                 continue
             if filt and not any(filt in z for z in d["ziele"]):
@@ -149,10 +184,17 @@ class LiveStand:
             vorlauf = (soll - jetzt_utc).total_seconds() / 60
             start = lg.ist_start(st, d.get("herkunft"))
             lage_jetzt = lage_cache.get(lg.zulauf(st, g, d.get("herkunft")))
-            z = lg.nachschlagen(self.tabelle, st, vorlauf, app_min, lage_jetzt, d.get("herkunft"))
-            erwartet = z["erwartet"] if z else (app_min or 0)
-            if app_min is not None:
-                erwartet = max(erwartet, app_min)  # nie weniger als die Anzeige
+            m = self.prog.get(schl)
+            if m:  # Modell: Median, Spanne 10–90 % auf ganze Minuten (Verspätungen werden minutengenau gemeldet)
+                z = {"erwartet": m["erwartet"], "von": round(m["von"]), "bis": max(round(m["bis"]), round(m["von"])),
+                     "anteil_ab5": round(m["p_ab5"], 3), "n": None, "zelle": "modell",
+                     "p_ab3": round(m["p_ab3"], 3), "p_ab10": round(m["p_ab10"], 3)}
+                erwartet = z["erwartet"]
+            else:
+                z = lg.nachschlagen(self.tabelle, st, vorlauf, app_min, lage_jetzt, d.get("herkunft"))
+                erwartet = z["erwartet"] if z else (app_min or 0)
+                if app_min is not None:
+                    erwartet = max(erwartet, app_min)  # Tabelle: nie weniger als die Anzeige
             ampel = "ausfall" if d["ausfall"] else "gruen" if erwartet < 3 else "gelb" if erwartet < 6 else "rot"
             liste.append({
                 "soll": soll.astimezone(BERLIN).strftime("%H:%M"), "soll_utc": soll.isoformat(),
@@ -160,7 +202,8 @@ class LiveStand:
                 "von_min": None if not z else round(max(z["von"], 0)), "bis_min": None if not z else round(z["bis"]),
                 "anteil_ab5": None if not z else z["anteil_ab5"], "faelle": None if not z else z["n"],
                 "zelle": None if not z else z["zelle"], "vorlauf_min": round(max(vorlauf, 0)), "lage_min": lage_jetzt,
-                "ampel": ampel, "ausfall": d["ausfall"], "ziel": " | ".join(sorted(d["ziele"])), "start": start})
+                "ampel": ampel, "ausfall": d["ausfall"], "ziel": " | ".join(sorted(d["ziele"])), "start": start,
+                "p_ab3": None if not z else z.get("p_ab3"), "p_ab10": None if not z else z.get("p_ab10")})
             if len(liste) >= max_n:
                 break
         return liste
@@ -176,10 +219,11 @@ class LiveStand:
                     erg.setdefault(st, {})[g] = [
                         [x["soll_utc"][11:16], x["app_min"], x["erwartet_min"], x["von_min"], x["bis_min"],
                          x["anteil_ab5"], x["faelle"], x["zelle"], int(x["ausfall"]), x["ziel"], x["soll_utc"],
-                         int(x["start"])] for x in l]
+                         int(x["start"]), x["p_ab3"], x["p_ab10"]] for x in l]
         return erg
 
     def schnappschuss(self, jetzt_utc: datetime) -> dict:
+        self.modell_rechnen(jetzt_utc)
         lage = {}
         for g in ("ost", "west"):
             jetzt_l, vorher = self.lage(g, jetzt_utc), self.lage(g, jetzt_utc - timedelta(minutes=10))
@@ -193,8 +237,10 @@ class LiveStand:
                            "startbahnhof": a["station"] in lg.STARTBAHNHOEFE, "abfahrten": self.abfahrten(a, jetzt_utc)}
                           for a in self.cfg.get("ansichten", [])],
             "tabelle": {k: self.tabelle.get(k) for k in ("tage", "erster_tag", "letzter_tag", "abfahrten", "bewertung")},
-            # Felder je Abfahrt: Soll (UTC hh:mm), App, Erwartet, von, bis, Anteil ab 5 min, Fälle, Zelle, Ausfall,
-            # Ziele, Soll ISO, Startabfahrt (1 = Zug beginnt hier)
+            "modell": None if not self.modell else {k: self.modell["meta"].get(k) for k in ("tage", "erster_tag", "letzter_tag", "faelle")},
+            # Felder je Abfahrt: Soll (UTC hh:mm), App, Erwartet, von, bis, P(ab 5 min), Fälle (Tabelle), Zelle
+            # („modell“ oder Tabellenzelle), Ausfall, Ziele, Soll ISO, Startabfahrt (1 = Zug beginnt hier),
+            # P(ab 3 min), P(ab 10 min)
             "stationen": self.alle_stationen(jetzt_utc),
             "lage_min": {g: lage[g]["mittel_min"] for g in lage},
         }
@@ -258,6 +304,22 @@ def tabelle_laden(pfad: Path) -> dict | None:
         return json.loads(pfad.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def modell_laden(pfad: Path | None = None) -> dict | None:
+    """Prognosemodell (vom Workflow vor dem Start aus dem privaten Daten-Repository geladen), sonst None."""
+    import sys  # noqa: PLC0415
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "auswertung"))
+    pfad = pfad or Path(os.environ.get("PROGNOSE_MODELL", Path(__file__).resolve().parent.parent / "modell" / "prognose_modell.json.gz"))
+    if not Path(pfad).exists():
+        return None
+    import prognose_merkmale as pm  # noqa: PLC0415
+
+    m = pm.laden_modell(Path(pfad))
+    if m:
+        print(f"Prognosemodell geladen: {m['meta'].get('tage')} Tage bis {m['meta'].get('letzter_tag')}")
+    return m
 
 
 def jetzt() -> datetime:

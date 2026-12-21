@@ -365,7 +365,7 @@ function strecke(d) {
   zeilenDaten = {};
   const zeilen = opts.length ? opts.map((v, xi) => {
     const x = v.x, g = v.p.g;
-    const o = { soll: hhmm(new Date(x[10])), app_min: x[1], erwartet_min: x[2], von_min: x[3], bis_min: x[4], anteil_ab5: x[5], faelle: x[6], zelle: x[7], ausfall: !!x[8], lage_min: (d.lage_min || {})[x[11] ? (g === "west" ? "ost" : "west") : g] };
+    const o = { soll: hhmm(new Date(x[10])), app_min: x[1], erwartet_min: x[2], von_min: x[3], bis_min: x[4], anteil_ab5: x[5], faelle: x[6], zelle: x[7], ausfall: !!x[8], p_ab3: x[12], p_ab10: x[13], lage_min: (d.lage_min || {})[x[11] ? (g === "west" ? "ost" : "west") : g] };
     zeilenDaten["r-" + xi] = { station: wahl[0], x: o };
     const ampel = o.ausfall ? "ausfall" : o.erwartet_min < 3 ? "gruen" : o.erwartet_min < 6 ? "gelb" : "rot";
     const app = o.ausfall ? "fällt aus" : o.app_min == null ? "–" : minuten(o.app_min);
@@ -451,6 +451,7 @@ const INFO = {
       <li>Auf 2 Minuten genau: ${pz(bw.treffer2_prognose)} (App: ${pz(bw.treffer2_app)})</li>
       <li>Tatsächliche Verspätung lag in der Spanne „meist X–Y“: ${pz(bw.in_spanne)}</li>
       <li>Züge mit 6+ Minuten: ${pz(bw.warn_prognose_erkannt)} rechtzeitig gewarnt (App: ${pz(bw.warn_app_erkannt)}); ${pz(bw.warn_prognose_berechtigt)} der Warnungen berechtigt</li></ul>
+      ${bw.abw_modell != null ? `<p><b>Prognosemodell</b> (seit Dezember, ebenfalls nur aus früheren Tagen gelernt): Abweichung im Schnitt <b>${mn(bw.abw_modell)} min</b>, auf 2 Minuten genau ${pz(bw.treffer2_modell)}, in der Spanne „meist X–Y“ ${pz(bw.in_spanne_modell)} (Soll: etwa 80 %).</p>` : ""}
       <p>Alle Tageswerte stehen in ergebnisse/prognose_bewertung.csv. Damit lässt sich jede Änderung an der Berechnung vorher prüfen.</p>`];
   },
   umstieg: ["Umstieg in Ohlsdorf", `<p>Seit dem 13.12.2026 (laut hvv bis voraussichtlich 2028) fahren keine durchgehenden Züge mehr nach Poppenbüttel: Zwischen Ohlsdorf und Poppenbüttel pendelt ein eigener Zug, in Ohlsdorf wird umgestiegen.</p>
@@ -465,24 +466,31 @@ const INFO = {
   app: ["App", `<p>Die Verspätung, die die hvv-Schnittstelle gerade für diesen Zug meldet, in Minuten. Das ist dieselbe Information wie in der hvv-App.</p>
     <p>„–“ heißt: noch keine Echtzeitangabe. Die App zeigt dann die Planzeit, also „pünktlich“. Die Schnittstelle meldet nur ganze Minuten und nie Frühabfahrten.</p>`],
   erwartet: ["Erwartete Verspätung", `<p><b>Gemeint ist immer die Abfahrt an deiner Startstation</b> („ab ≈“ = erwartete Abfahrtszeit). Die erwartete Ankunft am Ziel steht in der Spalte „Ankunft“.</p>
-    <p>Die Zahl beruht darauf, was in vergleichbaren Situationen tatsächlich passiert ist. Vergleichbar heißt gleich in vier Merkmalen:</p>
-    <ul><li>Zeit bis zur Abfahrt (0, 5, 10, 15, 20 oder 30 min)</li><li>was die App zeigte (0, 1–2, 3–4, 5–7, über 7 min)</li>
-    <li>Lage der Linie (unter 1, 1–3, 3–6, über 6 min)</li><li>Halt unterwegs oder Startbahnhof</li></ul>
-    <p>Die große Zahl ist der Mittelwert der tatsächlichen Verspätung dieser Fälle, „meist X–Y“ die mittlere Spanne dieser Fälle (20- bis 80-%-Quantil; weil die Schnittstelle nur ganze Minuten meldet, fallen in der Praxis etwa 3 von 4 Zügen hinein). Gibt es weniger als 30 Fälle, wird eine gröbere Gruppe genommen. Die Erwartung ist nie kleiner als die App-Anzeige.</p>
+    <p>Die Zahl kommt aus einem Prognosemodell, das aus allen gesammelten Fahrten der letzten 8 Wochen gelernt hat, was in ähnlichen Situationen tatsächlich passiert ist (jüngere Tage zählen mehr). Es berücksichtigt die App-Anzeige, die Lage der Linie, Station, Richtung, die Zeit bis zur Abfahrt, Uhrzeit und Wochentag.</p>
+    <p>Die große Zahl ist die wahrscheinlichste Verspätung (Median), „meist X–Y“ die Spanne, in der 8 von 10 Zügen liegen. Die Erwartung kann unter der App-Anzeige liegen: Die App meldet seit November oft „+1“, wo der Zug praktisch pünktlich ist.</p>
+    <p>Gibt es kein aktuelles Modell, gilt das alte Verfahren: Mittelwert vergleichbarer Fälle aus einer Tabelle (gleiche Zeit bis zur Abfahrt, App-Anzeige, Lage der Linie, Halt unterwegs oder Startbahnhof), nie unter der App-Anzeige.</p>
     <p><b>Farben:</b> grün unter 3 min, gelb 3–5 min, rot ab 6 min oder Ausfall.</p>
     <p>Die Erwartung gilt für die Abfahrt an deiner Startstation. Tippe auf das i neben einer Erwartung, um die Grundlage genau dieses Zuges zu sehen.</p>`],
   alternative: ["Alternative prüfen", `<p>Erscheint, wenn wir 6 Minuten oder mehr erwarten. Das ist die Schwelle, ab der die S-Bahn selbst einen Zug als unpünktlich zählt.</p>
     <p>Zur Treffsicherheit (geprüft an Tagen, die beim Berechnen nicht verwendet wurden): 10 Minuten vorher erkennt die Seite etwa 4 von 10 stark verspäteten Zügen, die App etwa 2 von 10. Etwa jede vierte Warnung der Seite ist ein Fehlalarm.</p>`],
   startbahnhof: ["Startbahnhof", `<p>Hier beginnen die Züge. Die Schnittstelle meldet für sie vor der Abfahrt praktisch nie eine Verspätung, die Spalte „App“ zeigt deshalb meist „–“.</p>
     <p>Die Erwartung stützt sich hier auf die Lage der <b>Gegenrichtung</b>, denn der ankommende Zug fährt zurück. Als tatsächliche Verspätung gilt die am nächsten Halt (Wellingsbüttel), weil die Abfahrt in Poppenbüttel selbst meist nicht korrigiert wird. Diese Prognose ist die unsicherste der drei Listen.</p>`],
-  grundlage: ["Grundlage", `<p>Die Vergleichstabelle wird jeden Morgen aus allen bisher gesammelten Tagen neu berechnet und wird dadurch mit jedem Tag genauer. Veröffentlicht werden nur Zählungen, keine einzelnen Fahrten.</p>
-    <p>Die Live-Daten selbst sind verschlüsselt und nur mit dem Passwort lesbar. Für die Live-Seite entsteht keine zusätzliche Abfrage bei der hvv-Schnittstelle. Es läuft keine KI, nur feste Regeln. Die Methodik steht im Projekt unter docs/METHODIK.md.</p>`],
+  grundlage: ["Grundlage", `<p>Modell und Vergleichstabelle werden jeden Morgen aus den gesammelten Tagen neu berechnet und werden dadurch mit jedem Tag genauer. Veröffentlicht werden nur Zählungen und Kennzahlen, keine einzelnen Fahrten.</p>
+    <p>Die Live-Daten selbst sind verschlüsselt und nur mit dem Passwort lesbar. Für die Live-Seite entsteht keine zusätzliche Abfrage bei der hvv-Schnittstelle. Das Prognosemodell (Gradient Boosting) wird jede Nacht automatisch neu gelernt; es bleibt privat, öffentlich sind nur Kennzahlen zu seiner Güte. Die Methodik steht im Projekt unter docs/METHODIK.md.</p>`],
 };
 const ANZEIGE_TEXT = { "0": "pünktlich bzw. keine Angabe", "1-2": "+1 bis +2 min", "3-4": "+3 bis +4 min", "5-7": "+5 bis +7 min", ">7": "über +7 min" };
 const LAGE_TEXT = { "<1": "ruhig (Ø unter 1 min)", "1-3": "leicht verspätet (Ø 1–3 min)", "3-6": "gestört (Ø 3–6 min)", ">6": "stark gestört (Ø über 6 min)" };
 
 const datum = (d) => d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." : "";
 function abfahrtInfo(a, x) {
+  if (x.zelle === "modell") {
+    const m = letzterStand.modell || {}, pz = (p) => p == null ? "–" : Math.round(p * 100) + " %";
+    return [`${x.soll} ab ${a.station}`, `<p>Erwartung des Prognosemodells${m.tage ? `, gelernt aus ${m.tage} Tagen (${datum(m.erster_tag)} bis ${datum(m.letzter_tag)})` : ""}:</p>
+    <ul><li>am wahrscheinlichsten: <b>${minuten(x.erwartet_min)} min</b> (Median)</li>
+    <li>in 8 von 10 Fällen zwischen ${x.von_min} und ${x.bis_min} min</li>
+    <li>mindestens 3 min: ${pz(x.p_ab3)} · mindestens 5 min: ${pz(x.anteil_ab5)} · mindestens 10 min: ${pz(x.p_ab10)}</li></ul>
+    <p>Berücksichtigt: App-Anzeige${x.app_min != null ? ` (gerade ${minuten(x.app_min)} min)` : " (keine)"}, Lage der Linie${x.lage_min != null ? ` (Ø ${x.lage_min.toLocaleString("de-DE")} min)` : ""}, Station, Richtung, Zeit bis zur Abfahrt, Uhrzeit und Wochentag.</p>`];
+  }
   if (x.zelle === undefined && x.faelle) return [`${x.soll} ab ${a.station}`, `<p>Grundlage: ${Number(x.faelle).toLocaleString("de-DE")} vergleichbare Fälle. Sie waren im Mittel ${minuten(x.erwartet_min)} min zu spät, die mittlere Spanne war ${x.von_min} bis ${x.bis_min} min. Die genauen Merkmale erscheinen ab dem nächsten Sammel-Lauf.</p>`];
   if (!x.zelle) return [`${x.soll} ab ${a.station}`, `<p>Für diese Situation gibt es noch keine Vergleichsfälle. Angezeigt wird deshalb nur der App-Wert.</p>`];
   const [art, vorlauf, anz, lage] = x.zelle.split("|"), t = letzterStand.tabelle || {};

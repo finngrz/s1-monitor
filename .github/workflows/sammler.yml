@@ -43,6 +43,11 @@ jobs:
       - name: Abhängigkeiten installieren
         run: pip install -r requirements.txt
 
+      - name: Prognosemodell holen (privat; ohne Modell nutzt die Live-Seite die Tabelle)
+        env:
+          GH_TOKEN: ${{ secrets.DATEN_TOKEN }}
+        run: gh release download prognose-modell -R "${{ vars.DATEN_REPO }}" -p prognose_modell.json.gz -D modell --clobber || echo "Noch kein Modell."
+
       - name: Benötigte Tage bestimmen
         id: tage
         run: |

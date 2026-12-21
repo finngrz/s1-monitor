@@ -28,7 +28,7 @@ HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER))
 
 from gti import GTI, GTIFehler  # noqa: E402
-from live import LiveStand, LiveVeroeffentlichung, tabelle_laden  # noqa: E402
+from live import LiveStand, LiveVeroeffentlichung, modell_laden, tabelle_laden  # noqa: E402
 from speicher import BERLIN, Speicher, abfahrt_zu_zeile, gti_zeit, meldung_zu_zeile  # noqa: E402
 
 SCHREIB_INTERVALL_S = 300
@@ -173,7 +173,7 @@ def main() -> int:
     lcfg = cfg.get("live", {})
     if os.environ.get("LIVE_PASSWORT") and os.environ.get("LIVE_TOKEN") and os.environ.get("GITHUB_REPOSITORY"):
         live = LiveStand(lcfg, [s["name"] for s in cfg["stationen"]],
-                         tabelle_laden(HIER.parent / "ergebnisse" / "prognose_tabelle.json"))
+                         tabelle_laden(HIER.parent / "ergebnisse" / "prognose_tabelle.json"), modell_laden())
         sender = LiveVeroeffentlichung(os.environ["LIVE_PASSWORT"], os.environ["GITHUB_REPOSITORY"],
                                        os.environ["LIVE_TOKEN"])
     naechster_live = time.monotonic() + 60  # erst eine volle Abfragerunde abwarten

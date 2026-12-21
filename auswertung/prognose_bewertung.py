@@ -14,6 +14,11 @@ Kennzahlen je Tag, Art des Halts und Vorlauf, jeweils für die App-Anzeige und f
 - warn_*: Warnungen (ab 6 Minuten erwartet/angezeigt): erkannt = Anteil der tatsächlich ≥ 6 min
   verspäteten Züge mit Warnung, berechtigt = Anteil der Warnungen, die sich bestätigt haben
 
+Ab Version 2 (lernendes Modell, auswertung/prognose_merkmale.py) zusätzlich *_modell: dieselben
+Kennzahlen für das Modell, das an diesem Tag live galt (vom Workflow aus dem privaten Daten-Repository
+geholt, gelernt nur aus früheren Tagen), dazu in_spanne_modell (Spanne 10–90 %, Soll etwa 80 %) und
+brier5_modell (Güte der Wahrscheinlichkeit für mindestens 5 Minuten; 0 = perfekt).
+
 Ergebnis: ergebnisse/prognose_bewertung.csv (nur Zählungen und Mittelwerte, keine Einzelfahrten).
 
 Aufruf:  python auswertung/prognose_bewertung.py --endstand <Ordner>
@@ -34,6 +39,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL / "sammler"))
 sys.path.insert(0, str(WURZEL / "auswertung"))
 import lage as lg  # noqa: E402
+import prognose_merkmale as pm  # noqa: E402
 import prognose_tabelle as pt  # noqa: E402
 
 TABELLE = "ergebnisse/prognose_tabelle.json"
@@ -100,15 +106,41 @@ def kennzahlen(g: pd.DataFrame) -> dict:
     }
 
 
-def bewerten(endstand: pd.DataFrame, tab: dict) -> list[dict]:
+def kennzahlen_modell(g: pd.DataFrame) -> dict:
+    y, m = g["y"].clip(lower=0).to_numpy(), g["m_erwartet"].to_numpy()
+    gross, w = y >= WARN_AB_MIN, m >= WARN_AB_MIN
+    return {
+        "abw_modell": round(float(np.abs(y - m).mean()), 2), "bias_modell": round(float((y - m).mean()), 2),
+        "treffer2_modell": round(float((np.abs(y - m) <= 2).mean()), 3),
+        "in_spanne_modell": round(float(((y >= g["m_von"]) & (y <= g["m_bis"])).mean()), 3),
+        "warn_modell_erkannt": round(float((w & gross).sum() / max(gross.sum(), 1)), 3),
+        "warn_modell_berechtigt": round(float((w & gross).sum() / w.sum()), 3) if w.sum() else None,
+        "brier5_modell": round(float(np.mean((g["m_p5"].to_numpy() - (y >= 5)) ** 2)), 4),
+        "brier5_tabelle": round(float(np.mean((g["t_p5"].to_numpy() - (y >= 5)) ** 2)), 4)}
+
+
+def bewerten(endstand: pd.DataFrame, tab: dict, modell: dict | None = None) -> list[dict]:
     f = pt.faelle(endstand)
     if f.empty:
         return []
     f = vorhersagen(f, tab)
+    if modell:
+        mf = pm.faelle(endstand)
+        if len(mf) == len(f):  # gleiche Fälle in gleicher Reihenfolge
+            v = pm.vorhersagen(modell, mf)
+            f = f.assign(m_erwartet=v["mitte"].to_numpy(), m_von=np.round(v["q10"].to_numpy()),
+                         m_bis=np.maximum(np.round(v["q90"].to_numpy()), np.round(v["q10"].to_numpy())),
+                         m_p5=v["p_ab5"].to_numpy())
+            t_p5 = [((zelle(tab, a, int(L), an, la) or {}).get("anteil_ab5", float(am >= 5)))
+                    for a, L, an, la, am in zip(f["art"], f["vorlauf"], f["anzeige"], f["lage"], f["anzeige_min"])]
+            f["t_p5"] = t_p5
+        else:
+            modell = None
     zeilen = []
     for (datum, art, vorlauf), g in f.groupby(["datum", "art", "vorlauf"]):
         zeilen.append({"datum": datum, "art": art, "vorlauf": int(vorlauf),
-                       "tabelle_tage": tab.get("tage"), "tabelle_bis": tab.get("letzter_tag"), **kennzahlen(g)})
+                       "tabelle_tage": tab.get("tage"), "tabelle_bis": tab.get("letzter_tag"), **kennzahlen(g),
+                       **({"modell_bis": modell["meta"]["letzter_tag"], **kennzahlen_modell(g)} if modell else {})})
     return zeilen
 
 
@@ -122,7 +154,10 @@ def zusammenfassung(df: pd.DataFrame, tage: int = 7) -> dict | None:
     return {"tage": len(d), "von": d["datum"].min(), "bis": d["datum"].max(), "abfahrten": int(d["n"].sum()),
             **{sp: mittel(sp) for sp in ("abw_app", "abw_prognose", "bias_app", "bias_prognose", "treffer2_app",
                                          "treffer2_prognose", "in_spanne", "warn_app_erkannt",
-                                         "warn_prognose_erkannt", "warn_prognose_berechtigt")}}
+                                         "warn_prognose_erkannt", "warn_prognose_berechtigt")},
+            **({sp: mittel(sp) for sp in ("abw_modell", "bias_modell", "treffer2_modell", "in_spanne_modell",
+                                          "warn_modell_erkannt", "warn_modell_berechtigt", "brier5_modell")}
+               if "abw_modell" in d and d["abw_modell"].notna().all() else {})}
 
 
 def main() -> int:
@@ -130,10 +165,12 @@ def main() -> int:
     parser.add_argument("--endstand", required=True)
     parser.add_argument("--ausgabe", default=str(WURZEL / "ergebnisse" / "prognose_bewertung.csv"))
     parser.add_argument("--neu", action="store_true", help="alle Tage neu bewerten")
+    parser.add_argument("--modell", help="Modell, das live galt (gzip-JSON); bewertet nur Tage danach")
     args = parser.parse_args()
     aus = Path(args.ausgabe)
     alt = pd.read_csv(aus, dtype={"datum": str}) if aus.exists() and not args.neu else pd.DataFrame(columns=["datum"])
     erledigt = set(alt["datum"])
+    modell = pm.laden_modell(Path(args.modell)) if args.modell and Path(args.modell).exists() else None
     neu = []
     for datei in sorted(Path(args.endstand).rglob("*.parquet")):
         tag = datei.stem
@@ -142,10 +179,11 @@ def main() -> int:
         tab = tabelle_fuer_tag(tag)
         if not tab or tab.get("letzter_tag", "9999") >= tag:
             continue  # keine Tabelle oder Tabelle kennt den Tag schon: keine ehrliche Bewertung möglich
-        zeilen = bewerten(pd.read_parquet(datei), tab)
+        m = modell if modell and modell["meta"]["letzter_tag"] < tag else None
+        zeilen = bewerten(pd.read_parquet(datei), tab, m)
         neu += zeilen
         if zeilen:
-            print(f"{tag}: bewertet mit Tabelle bis {tab.get('letzter_tag')}")
+            print(f"{tag}: bewertet mit Tabelle bis {tab.get('letzter_tag')}" + (f" und Modell bis {m['meta']['letzter_tag']}" if m else ""))
     if not neu:
         print("Nichts Neues zu bewerten.")
         return 0
