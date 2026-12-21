@@ -62,6 +62,8 @@ jobs:
           python auswertung/aggregieren.py --endstand daten/endstand --ausgabe site/daten
           cp dashboard/index.html dashboard/live.html site/
           python auswertung/fahrzeiten.py --ausgabe site/fahrzeiten.json
+          python auswertung/versicherung.py --endstand daten/endstand --ausgabe site/versicherung.json
+          cp dashboard/versicherung.html site/
           echo "bereit=ja" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-pages-artifact@v3

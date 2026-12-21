@@ -225,6 +225,30 @@ UMSTIEG_MAX_WARTE_MIN = 30  # längere planmäßige Wartezeit = Betriebspause, n
 
 
 def umstieg_ohlsdorf(s: pd.DataFrame, fahrplan: Path) -> dict:
+    """Tageswerte zum Umstieg in Ohlsdorf (Einzelfälle: umstieg_faelle)."""
+    zeilen = []
+    for u in UMSTIEG_MIN:
+        d = umstieg_faelle(s, fahrplan, u)
+        if d.empty:
+            continue
+        z = (d.groupby(["richtung", "datum", "abschnitt"])
+             .agg(n=("verlust", "size"), warte_plan=("warte_plan", "sum"), warte_ist=("warte_ist", "sum"),
+                  verpasst=("verpasst", "sum"), verlust=("verlust", "sum"),
+                  verlust_ab5=("verlust", lambda v: int((v >= 5).sum())),
+                  warte_ab10=("warte_ist", lambda v: int((v >= 10).sum())))
+             .reset_index())
+        z["umstieg_min"] = u
+        zeilen.append(z[["datum", "abschnitt", "n", "warte_plan", "warte_ist", "verpasst", "verlust", "verlust_ab5",
+                         "warte_ab10", "richtung", "umstieg_min"]])
+    if not zeilen:
+        return {}
+    z = pd.concat(zeilen, ignore_index=True)
+    for c in ("warte_plan", "warte_ist", "verlust"):
+        z[c] = z[c].round(1)
+    return {c: z[c].tolist() for c in z.columns}
+
+
+def umstieg_faelle(s: pd.DataFrame, fahrplan: Path, u: int) -> pd.DataFrame:
     """Umstieg in Ohlsdorf zwischen Pendelzug (Poppenbüttel) und S1 (Stadt/Flughafen).
 
     Je Ankunft in Ohlsdorf: planmäßiger Anschluss (erste Abfahrt laut Plan ≥ Ankunft laut Plan +
@@ -239,10 +263,10 @@ def umstieg_ohlsdorf(s: pd.DataFrame, fahrplan: Path) -> dict:
     try:
         seg = fz.berechnen(pd.read_parquet(fahrplan / "s1_halte.parquet"), stationsreihenfolge())["segment_an_s"]
     except (OSError, KeyError, ValueError):
-        return {}
+        return pd.DataFrame()
     x = s[s["datum"] >= UMSTIEG_AB]
     if x.empty:
-        return {}
+        return pd.DataFrame()
     folge = x["verspaetung_folgehalt_s"] if "verspaetung_folgehalt_s" in x else pd.Series(np.nan, index=x.index)
     x = x.assign(v_eff=np.where(x["start"], folge, x["verspaetung_s"]))
     ziel = x["richtung"].fillna("")
@@ -250,7 +274,8 @@ def umstieg_ohlsdorf(s: pd.DataFrame, fahrplan: Path) -> dict:
     def ankuenfte(station: str, g: str, maske) -> pd.DataFrame:
         a = x[(x["abfrage_station"] == station) & (x["richtung_gruppe"] == g) & ~x["ausfall"] & x["v_eff"].notna() & maske]
         lauf = pd.to_timedelta(seg.get(f"{station}|Ohlsdorf", 120), unit="s")
-        return pd.DataFrame({"datum": a["datum"], "abschnitt": a["abschnitt"], "plan": a["soll_utc"] + lauf,
+        return pd.DataFrame({"datum": a["datum"], "abschnitt": a["abschnitt"], "stunde": a["stunde"],
+                             "plan": a["soll_utc"] + lauf, "an_versp": a["v_eff"] / 60,
                              "ist": a["soll_utc"] + lauf + pd.to_timedelta(a["v_eff"], unit="s")})
 
     def abfahrten(g: str, maske) -> pd.DataFrame:
@@ -274,32 +299,18 @@ def umstieg_ohlsdorf(s: pd.DataFrame, fahrplan: Path) -> dict:
         plan_ab, plan_ist, plan_ausf = ns(ab["plan"].dt.tz_convert("UTC")), ns(ab["ist"].dt.tz_convert("UTC")), ab["ausfall"].to_numpy()
         ist_ab = np.sort(ns(ab.loc[~ab["ausfall"], "ist"].dt.tz_convert("UTC")))
         an_plan, an_ist = ns(an["plan"].dt.tz_convert("UTC")), ns(an["ist"].dt.tz_convert("UTC"))
-        for u in UMSTIEG_MIN:
-            un = u * 60 * 10**9
-            i = np.searchsorted(plan_ab, an_plan + un)
-            j = np.searchsorted(ist_ab, an_ist + un)
-            ok = (i < len(plan_ab)) & (j < len(ist_ab))
-            i, j = np.where(ok, i, 0), np.where(ok, j, 0)
-            warte_plan = (plan_ab[i] - an_plan) / 6e10
-            warte_ist = (ist_ab[j] - an_ist) / 6e10
-            verpasst = plan_ausf[i] | (plan_ist[i] < an_ist + un)
-            verlust = (ist_ab[j] - plan_ab[i]) / 6e10
-            d = an.assign(warte_plan=warte_plan, warte_ist=warte_ist, verpasst=verpasst, verlust=verlust)
-            d = d[ok & (warte_plan <= UMSTIEG_MAX_WARTE_MIN)]
-            z = (d.groupby(["datum", "abschnitt"])
-                 .agg(n=("verlust", "size"), warte_plan=("warte_plan", "sum"), warte_ist=("warte_ist", "sum"),
-                      verpasst=("verpasst", "sum"), verlust=("verlust", "sum"),
-                      verlust_ab5=("verlust", lambda v: int((v >= 5).sum())),
-                      warte_ab10=("warte_ist", lambda v: int((v >= 10).sum())))
-                 .reset_index())
-            z["richtung"], z["umstieg_min"] = richtung, u
-            zeilen.append(z)
-    if not zeilen:
-        return {}
-    z = pd.concat(zeilen, ignore_index=True)
-    for c in ("warte_plan", "warte_ist", "verlust"):
-        z[c] = z[c].round(1)
-    return {c: z[c].tolist() for c in z.columns}
+        un = u * 60 * 10**9
+        i = np.searchsorted(plan_ab, an_plan + un)
+        j = np.searchsorted(ist_ab, an_ist + un)
+        ok = (i < len(plan_ab)) & (j < len(ist_ab))
+        i, j = np.where(ok, i, 0), np.where(ok, j, 0)
+        warte_plan = (plan_ab[i] - an_plan) / 6e10
+        warte_ist = (ist_ab[j] - an_ist) / 6e10
+        verpasst = plan_ausf[i] | (plan_ist[i] < an_ist + un)
+        verlust = (ist_ab[j] - plan_ab[i]) / 6e10
+        d = an.assign(warte_plan=warte_plan, warte_ist=warte_ist, verpasst=verpasst, verlust=verlust, richtung=richtung)
+        zeilen.append(d[ok & (warte_plan <= UMSTIEG_MAX_WARTE_MIN)])
+    return pd.concat(zeilen, ignore_index=True) if zeilen else pd.DataFrame()
 
 
 def main() -> int:

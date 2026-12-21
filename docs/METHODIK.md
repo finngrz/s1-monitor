@@ -1,6 +1,6 @@
 # Methodik
 
-Version 1.2 · Stand 21.12.2026
+Version 1.3 · Stand 21.12.2026
 
 Grundsatz: Rohdaten werden unverändert gespeichert. Alle Definitionen werden erst bei der
 Auswertung angewendet und können daher geändert werden, ohne Daten zu verlieren. Jede
@@ -308,10 +308,41 @@ Runden auf ganze Minuten etwas breiter als nötig.
 - Der Gesundheits-Check meldet, wenn die Live-Seite ohne Modell rechnet (Kennzeichen im Commit des
   Zweigs `live`, ohne Daten).
 
+## Parametrische Pendler-Police (ab 21.12.2026, Version 1.3)
+
+Gedankenexperiment, kein Angebot. Code `auswertung/versicherung.py`, Seite `dashboard/versicherung.html`,
+neu gerechnet bei jeder Aktualisierung des Dashboards. Öffentlich sind nur Kennzahlen.
+
+- **Produkt**: versichert ist jede S1-Fahrt werktags 6–9 und 16–19 Uhr (nicht am Startbahnhof), zwei je
+  Arbeitstag. Auslöser: Abfahrt ≥ 10 min später als geplant oder Ausfall. Auszahlung 5 € je Fahrt.
+  Ausgeschlossen: Bauarbeiten mit Ersatzverkehr und Stunden mit Messlücken (wie im Regelbetrieb).
+  Der 10-Minuten-Auslöser ist vom Datenbruch am 05.11. kaum berührt (der betrifft kleine Verspätungen).
+- **Häufigkeit**: Anteil ausgelöster Fahrten, 90-%-Spanne per Bootstrap über ganze Tage. Tageswerte nur
+  für Tage mit mindestens 1000 gemessenen Fahrten.
+- **Portfolio und Kumul**: 1000 Pendler, 250 Arbeitstage. 20.000 Jahre simuliert, indem 50 ganze
+  gemessene Kalenderwochen gezogen werden und je Tag Binomial(2000, Tagesanteil) Auszahlungen anfallen.
+  Vergleich: alle Fahrten unabhängig (gleicher Erwartungswert). Risikokapital = 99,5-%-Quantil −
+  Erwartungswert; Prämie = (Erwartungswert + 6 % Kapitalkosten auf das Risikokapital) ÷ (1 − 25 %
+  Kostenquote). Grenze: keine Woche schlimmer als je gemessen → Risikokapital eher zu niedrig.
+- **Extremtage**: Tagesindex = Anteil ausgelöster Fahrten. Peaks over Threshold über dem 75-%-Quantil,
+  verallgemeinerte Pareto-Verteilung; mit weniger als 20 Überschreitungen ist die Form ξ nicht schätzbar
+  (die Schätzung setzte bei 9 Werten einen Deckel knapp über dem schlimmsten Tag, ξ ≈ −1,3) – dann
+  vorsichtig ξ = 0. Wiederkehrwerte für 20, 50, 250 Arbeitstage mit Bootstrap-Spanne.
+- **Linien**: gleicher Index für S1, S3, S7, U1, U3 an den Stationen dieses Projekts; Spearman-Korrelation
+  der Tageswerte und gemeinsame Tage im obersten Zehntel.
+- **Basisrisiko**: Umstieg Ohlsdorf (2 min Umstiegszeit, `aggregieren.umstieg_faelle`): Index = Verspätung
+  des S1-Zugs bei Ankunft ≥ 10 min; Schaden = Ohlsdorf ≥ 10 min später verlassen als geplant.
+
+**Erster Stand (38 Arbeitstage bis 18.12.2026)**: 13,9 % der Fahrten lösen aus (90 %: 11,3–16,7 %);
+erwarteter Schaden 28,29 € und Prämie 38,04 € je Pendler und Monat. Kumul: Risikokapital 14,6-mal so
+hoch wie bei unabhängigen Fahrten, Prämie nur 0,25 € höher (der Erwartungswert dominiert). Basisrisiko
+am Umstieg Ohlsdorf: 43 % der Pendler mit ≥ 10 min Verlust bekämen nichts (335 Umstiege, 5 Tage).
+
 ## Änderungsprotokoll
 
 | Datum | Version | Änderung |
 | --- | --- | --- |
+| 21.12.2026 | 1.3 | Parametrische Pendler-Police: Bepreisung, Kumul, Extremtage, Linien, Basisrisiko |
 | 21.12.2026 | 1.2 | Verteilung je Abfahrt, faire Quoten, Anschluss-Wahrscheinlichkeit Ohlsdorf, tägliche Quoten-Kontrolle; Nachkalibrierung getestet und verworfen |
 | 21.12.2026 | 1.1 | Prognosemodell Version 2 (Gradient Boosting, Spannen und Wahrscheinlichkeiten, tägliches Training) ersetzt die Tabelle auf der Live-Seite |
 | 05.11.2026 | 0.9 | Flattern der Schnittstelle erkannt und bereinigt (Endstand Version 4); Poppenbüttel-Teil geprüft; freie Streckenwahl |

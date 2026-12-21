@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>S1-Monitor · Pendler-Police</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f9f9f7; --flaeche: #fcfcfb; --rand: #e4e3df; --text: #0b0b0b; --leise: #52514e;
+    --s1: #2a78d6; --s2: #eb6834; --raster: #ecebe7; --hinweis-bg: #fff4dd; --hinweis-rand: #eda100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d0d0d; --flaeche: #1a1a19; --rand: #383835; --text: #f0efec; --leise: #c3c2b7;
+            --s1: #3987e5; --s2: #d95926; --raster: #2a2a28; --hinweis-bg: #2b2414; --hinweis-rand: #c98500; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 24px; margin: 8px 0 2px; }
+  h2 { font-size: 18px; margin: 0 0 6px; }
+  .unter { color: var(--leise); margin: 0 0 12px; }
+  .hinweis { background: var(--hinweis-bg); border: 1px solid var(--hinweis-rand); border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-size: 14px; }
+  .kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 12px 0; }
+  .kachel { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 10px; padding: 12px; }
+  .kachel .wert { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kachel .name { color: var(--leise); font-size: 13px; }
+  .karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  .karte p { margin: 6px 0; }
+  .erk { color: var(--leise); font-size: 13px; }
+  .diagramm { position: relative; height: 260px; margin: 8px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 8px 0; }
+  th, td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--rand); }
+  td.z, th.z { text-align: right; white-space: nowrap; }
+  .karte { overflow-x: auto; }
+  .fazit { font-weight: 600; }
+  footer, .klein { color: var(--leise); font-size: 13px; }
+  footer { margin: 24px 0; }
+  a { color: var(--s1); }
+  details summary { cursor: pointer; color: var(--s1); }
+  .marke { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Was würde eine Verspätungsversicherung für die S1 kosten?</h1>
+  <p class="unter">Gedankenexperiment eines parametrischen Versicherungsprodukts, gerechnet mit den eigenen Messdaten des <a href="index.html">S1-Monitors</a>. Kein Angebot.</p>
+
+  <div class="hinweis" id="stand">Lade …</div>
+
+  <div class="karte" lang="en">
+    <h2>In English</h2>
+    <p id="englisch"></p>
+  </div>
+
+  <div class="karte">
+    <h2>Das Produkt</h2>
+    <p>Eine <b>parametrische</b> Police zahlt nicht nach Schadennachweis, sondern automatisch, sobald ein messbarer Index eine Schwelle überschreitet – wie bei Erdbeben- oder Regenversicherungen. Hier:</p>
+    <ul id="produkt"></ul>
+    <p class="erk">Ausgeschlossen: angekündigte Bauarbeiten mit Ersatzverkehr (vorher bekanntes Risiko) und Stunden, in denen die Messung lückenhaft war (Index nicht feststellbar). Das betrifft <span id="ausgeschl"></span> der Fahrten.</p>
+  </div>
+
+  <div class="kacheln" id="kacheln"></div>
+
+  <div class="karte">
+    <h2>1. Wie oft würde die Police zahlen?</h2>
+    <p class="erk">Anteil der versicherten Fahrten je Schwelle. Spanne: 90-%-Intervall per Bootstrap über ganze Tage (Verspätungen eines Tages hängen zusammen, deshalb nicht über einzelne Fahrten).</p>
+    <table id="t-haeufigkeit"></table>
+    <p class="erk">Verlauf des 10-Minuten-Auslösers: <span id="zeitraeume"></span>. Die Häufigkeit schwankt stark – eine Prämie aus wenigen Wochen trägt ein Änderungsrisiko.</p>
+  </div>
+
+  <div class="karte">
+    <h2>2. Kumul: Störungen treffen alle Versicherten gleichzeitig</h2>
+    <p>Bei 1000 Pendlern ist der erwartete Jahresschaden gleich, egal ob man Fahrten als unabhängig betrachtet oder nicht. Das <b>Risiko</b> ist es nicht: Ein Stellwerksausfall löst bei allen gleichzeitig aus. Simuliert wurden <span class="simjahre"></span> Jahre, indem ganze gemessene Wochen gezogen wurden – Störungen und Serien bleiben so zusammen.</p>
+    <div class="diagramm"><canvas id="c-verteilung" role="img" aria-label="Verteilung des simulierten Jahresschadens"></canvas></div>
+    <table id="t-portfolio"></table>
+    <p class="fazit" id="kumul-fazit"></p>
+    <p class="erk">Prämie = (erwarteter Schaden + <span id="coc"></span> Kapitalkosten auf das Risikokapital) ÷ (1 − <span id="kosten"></span> Kostenquote). Risikokapital = 99,5-%-Quantil minus Erwartungswert (1-in-200-Jahre, wie unter Solvency II). Grenze: Aus <span id="wochen"></span> gemessenen Wochen kann die Simulation keine schlimmere Woche erzeugen als je gesehen – das Risikokapital ist eher zu niedrig.</p>
+  </div>
+
+  <div class="karte">
+    <h2>3. Produktvarianten</h2>
+    <p class="erk">Höhere Schwellen lösen seltener aus und vertragen höhere Auszahlungen. Der Kumul (Faktor beim Risikokapital) ist bei häufigen Kleinschäden am größten.</p>
+    <table id="t-varianten"></table>
+  </div>
+
+  <div class="karte">
+    <h2>4. Extremtage und Wiederkehrperioden</h2>
+    <p>Index je Arbeitstag: Anteil der Hauptverkehrs-Fahrten mit mindestens 10 Minuten Verspätung oder Ausfall. Wie schlimm wird ein Tag, der nur alle 20, 50 oder 250 Arbeitstage vorkommt?</p>
+    <div class="diagramm"><canvas id="c-extrem" role="img" aria-label="Tagesindex gegen Wiederkehrperiode"></canvas></div>
+    <table id="t-extrem"></table>
+    <p class="erk" id="extrem-methode"></p>
+  </div>
+
+  <div class="karte">
+    <h2>5. Kumul über Linien</h2>
+    <p>Würde ein Versicherer Pendler mehrerer Linien versichern: Fallen schlechte Tage zusammen? Rangkorrelation (Spearman) der Tagesindizes, gemessen an den Stationen dieses Projekts.</p>
+    <table id="t-linien"></table>
+    <p class="erk" id="linien-erk"></p>
+  </div>
+
+  <div class="karte">
+    <h2>6. Basisrisiko: zahlt die Police, wenn der Pendler wirklich Zeit verliert?</h2>
+    <p>Seit 13.12.2026 steigt man in Ohlsdorf zwischen S1 und Pendelzug Poppenbüttel um. Der Index misst nur die Verspätung des S1-Zugs; der tatsächliche Schaden ist, wie viel später man Ohlsdorf verlässt (2 Minuten Umstiegszeit angenommen). Hauptverkehrszeit, werktags:</p>
+    <table id="t-basis"></table>
+    <p class="fazit" id="basis-fazit"></p>
+    <p class="erk">Abhilfe: den Index auf die ganze Reise legen (Abfahrt des Anschlusszugs gemessen). Das senkt das Basisrisiko, macht den Index aber von einer Annahme zur Umstiegszeit abhängig.</p>
+  </div>
+
+  <footer>
+    Methode und Code: <a href="https://github.com/finngrz/s1-monitor/blob/main/auswertung/versicherung.py">auswertung/versicherung.py</a> ·
+    Daten: Echtzeit-Schnittstelle des hvv (Geofox), eigene Messung; veröffentlicht werden nur Kennzahlen. ·
+    Wird bei jeder Aktualisierung des Dashboards neu gerechnet.
+  </footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const pz = (x, d = 1) => (x * 100).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }) + " %";
+const eur = (x, d = 0) => x.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }) + " €";
+const datum = (s) => s ? s.slice(8, 10) + "." + s.slice(5, 7) + "." + s.slice(0, 4) : "";
+const zeile = (z, kopf) => "<tr>" + z.map((w, i) => `<${kopf ? "th" : "td"}${i ? ' class="z"' : ""}>${w}</${kopf ? "th" : "td"}>`).join("") + "</tr>";
+
+fetch("versicherung.json", { cache: "no-store" }).then((r) => r.json()).then(zeigen)
+  .catch(() => { $("stand").textContent = "Noch keine Auswertung vorhanden."; });
+
+function zeigen(d) {
+  const A = d.annahmen, P = d.portfolio, K = P.mit_kumul, U = P.unabhaengig, h10 = d.haeufigkeit.find((h) => h.schwelle_min === A.schwelle_min);
+  $("stand").textContent = `Datengrundlage: ${d.arbeitstage} Arbeitstage (${datum(d.erster_tag)} bis ${datum(d.letzter_tag)}), ${d.fahrten_versichert.toLocaleString("de-DE")} versicherte Fahrten. Wenige Wochen Daten: Alle Zahlen sind vorläufig und werden mit jeder Woche belastbarer.`;
+  $("produkt").innerHTML = [
+    `versichert: jede S1-Fahrt in der Hauptverkehrszeit (werktags ${A.spitzen.map(([a, b]) => `${a}–${b} Uhr`).join(" und ")}), ${A.fahrten_tag} Fahrten je Arbeitstag`,
+    `Auslöser: Abfahrt mindestens <b>${A.schwelle_min} Minuten</b> später als geplant oder Ausfall`,
+    `Auszahlung: <b>${eur(A.auszahlung_eur)}</b> je ausgelöster Fahrt, automatisch`,
+    `Portfolio: ${A.portfolio.toLocaleString("de-DE")} Pendler, ${A.arbeitstage_jahr} Arbeitstage im Jahr`].map((t) => `<li>${t}</li>`).join("");
+  $("ausgeschl").textContent = pz(d.ausgeschlossen_anteil, 0);
+  $("kacheln").innerHTML = [
+    [pz(h10.p), `der Fahrten lösen aus (mindestens ${A.schwelle_min} min)`],
+    [eur(K.erwartet_eur / A.portfolio / 12, 2), "erwarteter Schaden je Pendler und Monat"],
+    [eur(K.praemie_monat_je_pendler_eur, 2), "Prämie je Pendler und Monat"],
+    [P.kumulfaktor_kapital.toLocaleString("de-DE") + "×", "Risikokapital durch Kumul gegenüber unabhängigen Fahrten"],
+  ].map(([w, n]) => `<div class="kachel"><div class="wert">${w}</div><div class="name">${n}</div></div>`).join("");
+  $("englisch").textContent = `Thought experiment: a parametric delay cover for Hamburg's S1 commuter rail, priced on ${d.arbeitstage} working days of this project's own real-time measurements. ` +
+    `A trip triggers when it departs at least ${A.schwelle_min} minutes late or is cancelled (${pz(h10.p)} of peak-hour trips). Paying ${eur(A.auszahlung_eur)} per trigger, the expected loss is ${eur(K.erwartet_eur / A.portfolio / 12, 2)} per commuter and month; ` +
+    `with a ${pz(A.kapitalkosten, 0)} cost of capital on the 1-in-200 risk capital and a ${pz(A.kostenquote, 0)} expense ratio, the premium is ${eur(K.praemie_monat_je_pendler_eur, 2)}. ` +
+    `Disruptions hit all policyholders at once: resampling whole observed weeks raises the required risk capital ${P.kumulfaktor_kapital}× versus assuming independent trips. ` +
+    (d.basisrisiko && d.basisrisiko.faelle ? `At the Ohlsdorf transfer, ${pz(d.basisrisiko.basisrisiko, 0)} of commuters who actually lost 10+ minutes would receive no payout (basis risk), because missed connections are not captured by a train-delay index.` : "");
+
+  $("t-haeufigkeit").innerHTML = zeile(["Auslöser", "Anteil der Fahrten", "90-%-Spanne", "im Schnitt jede … Fahrt", `Schaden/Monat bei ${eur(A.auszahlung_eur)}`], true) +
+    d.haeufigkeit.map((h) => zeile([`mindestens ${h.schwelle_min} min oder Ausfall`, pz(h.p), `${pz(h.p_lo)} – ${pz(h.p_hi)}`, h.fahrten_je_ausloesung.toLocaleString("de-DE"), eur(h.schaden_monat_eur, 2)])).join("");
+  $("zeitraeume").textContent = d.zeitraeume.map((z) => `${z.zeitraum} ${pz(z.p)} (${z.tage} Tage)`).join(" · ");
+
+  document.querySelectorAll(".simjahre").forEach((e) => { e.textContent = A.sim_jahre.toLocaleString("de-DE"); });
+  $("wochen").textContent = P.wochen_gemessen; $("coc").textContent = pz(A.kapitalkosten, 0); $("kosten").textContent = pz(A.kostenquote, 0);
+  $("t-portfolio").innerHTML = zeile(["Jahr, 1000 Pendler", "mit Kumul (gemessene Wochen)", "Fahrten unabhängig angenommen"], true) + [
+    ["erwarteter Schaden", eur(K.erwartet_eur), eur(U.erwartet_eur)],
+    ["Standardabweichung", eur(K.std_eur), eur(U.std_eur)],
+    ["99,5-%-Quantil (1-in-200-Jahre)", eur(K.var995_eur), eur(U.var995_eur)],
+    ["Risikokapital", eur(K.risikokapital_eur), eur(U.risikokapital_eur)],
+    ["Prämie je Pendler und Monat", eur(K.praemie_monat_je_pendler_eur, 2), eur(U.praemie_monat_je_pendler_eur, 2)]].map((z) => zeile(z)).join("");
+  $("kumul-fazit").textContent = `Das Risikokapital ist mit Kumul ${P.kumulfaktor_kapital.toLocaleString("de-DE")}-mal so hoch. Die Prämie steigt trotzdem nur um ${eur(K.praemie_monat_je_pendler_eur - U.praemie_monat_je_pendler_eur, 2)}, weil bei diesem häufigen Kleinschaden der erwartete Schaden dominiert. Für Kapital, Rückversicherung und Limits ist der Kumul dagegen entscheidend.`;
+  const kanten = K.verteilung_kanten, mitten = kanten.slice(0, -1).map((k, i) => (k + kanten[i + 1]) / 2);
+  new Chart($("c-verteilung"), {
+    type: "bar",
+    data: { labels: mitten.map((m) => Math.round(m / 1000) + " T€"),
+            datasets: [{ label: "simulierte Jahre", data: K.verteilung, backgroundColor: css("--s1"), borderRadius: 2, categoryPercentage: 1, barPercentage: 0.9 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { title: (it) => `Jahresschaden ≈ ${eur(mitten[it[0].dataIndex])}`, label: (it) => `${it.raw.toLocaleString("de-DE")} von ${A.sim_jahre.toLocaleString("de-DE")} Jahren` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: css("--leise"), maxTicksLimit: 8 }, title: { display: true, text: "Jahresschaden (Tausend €)", color: css("--leise") } },
+                y: { grid: { color: css("--raster") }, ticks: { color: css("--leise") }, title: { display: true, text: "simulierte Jahre", color: css("--leise") } } } } });
+
+  $("t-varianten").innerHTML = zeile(["Auslöser", "Auszahlung", "löst aus", "Schaden/Monat", "Prämie/Monat", "ohne Kumul", "Kumulfaktor Kapital"], true) +
+    d.varianten.map((v) => zeile([`ab ${v.schwelle_min} min`, eur(v.auszahlung_eur), pz(v.p), eur(v.schaden_monat_eur, 2), `<b>${eur(v.praemie_monat_eur, 2)}</b>`, eur(v.praemie_ohne_kumul_eur, 2), v.kumulfaktor_kapital.toLocaleString("de-DE") + "×"])).join("");
+
+  const E = d.extremtage;
+  if (E && E.tage) {
+    const pkt = E.empirisch.anteil.map((a, i) => ({ x: 1 / E.empirisch.ueberschreitung[i], y: a * 100 }));
+    const rl = ["20", "50", "250"].map((m) => ({ x: +m, y: E.wiederkehr[m].wert * 100, lo: E.wiederkehr[m].lo * 100, hi: E.wiederkehr[m].hi * 100 }));
+    new Chart($("c-extrem"), {
+      type: "scatter",
+      data: { datasets: [
+        { label: "gemessene Tage", data: pkt, backgroundColor: css("--s1"), pointRadius: 4, pointHoverRadius: 6 },
+        { label: "Modell (Wiederkehrwert)", data: rl, backgroundColor: css("--s2"), pointStyle: "rectRot", pointRadius: 6, pointHoverRadius: 8 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: css("--text"), usePointStyle: true } },
+        tooltip: { callbacks: { label: (it) => it.datasetIndex ? `1-in-${it.raw.x}-Tage: ${it.raw.y.toFixed(1)} % (90 %: ${it.raw.lo.toFixed(1)}–${it.raw.hi.toFixed(1)} %)` : `${it.raw.y.toFixed(1)} % der Fahrten, etwa 1-in-${Math.round(it.raw.x)}-Tage` } } },
+        scales: { x: { type: "logarithmic", min: 1, max: 300, grid: { color: css("--raster") }, ticks: { color: css("--leise"), callback: (v) => [1, 2, 5, 10, 20, 50, 100, 250].includes(v) ? v : "" }, title: { display: true, text: "Wiederkehrperiode (Arbeitstage, logarithmisch)", color: css("--leise") } },
+                  y: { min: 0, grid: { color: css("--raster") }, ticks: { color: css("--leise"), callback: (v) => v + " %" }, title: { display: true, text: "Fahrten mit ≥ 10 min", color: css("--leise") } } } } });
+    $("t-extrem").innerHTML = zeile(["Tag, der vorkommt …", "Anteil ausgelöster Fahrten", "90-%-Spanne", "Schaden 1000 Pendler"], true) +
+      [["typischer Tag (Median)", pz(E.median_tag), "", eur(E.median_tag * A.fahrten_tag * A.portfolio * A.auszahlung_eur)]].map((z) => zeile(z)).join("") +
+      ["20", "50", "250"].map((m) => zeile([`1-mal in ${m} Arbeitstagen`, pz(E.wiederkehr[m].wert), `${pz(E.wiederkehr[m].lo)} – ${pz(E.wiederkehr[m].hi)}`, eur(E.wiederkehr[m].wert * A.fahrten_tag * A.portfolio * A.auszahlung_eur)])).join("") +
+      zeile(["schlimmster gemessener Tag: " + datum(E.schlimmste_tage[0].datum), pz(E.schlimmste_tage[0].anteil), "", eur(E.schlimmste_tage[0].anteil * A.fahrten_tag * A.portfolio * A.auszahlung_eur)]);
+    $("extrem-methode").textContent = `Peaks over Threshold: Tage über dem 75-%-Quantil (${pz(E.schwelle)}), verallgemeinerte Pareto-Verteilung. ` +
+      (E.xi_geschaetzt ? `Geschätzte Form ξ = ${E.xi.toLocaleString("de-DE")}.` : `Mit erst ${E.ueberschreitungen} Tagen über der Schwelle ist die Form ξ nicht schätzbar; vorsichtig angenommen: ξ = 0 (exponentieller Schwanz). Spannen per Bootstrap.`);
+  }
+
+  const L = d.linien;
+  if (L && L.tage) {
+    $("t-linien").innerHTML = zeile(["", ...L.linien], true) +
+      L.linien.map((a) => zeile([`<b>${a}</b> (${pz(L.p[a])})`, ...L.linien.map((b) => a === b ? "–" : L.korrelation[a][b].toLocaleString("de-DE"))])).join("");
+    const top = [...L.paare].sort((a, b) => b.spearman - a.spearman)[0];
+    const mittel = (f) => { const x = L.paare.filter(f).map((p) => p.spearman); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null; };
+    const ss = mittel((p) => p.a[0] === "S" && p.b[0] === "S"), su = mittel((p) => p.a[0] !== p.b[0]);
+    const f2 = (x) => x.toLocaleString("de-DE", { maximumFractionDigits: 2 });
+    $("linien-erk").textContent = `${L.tage} Arbeitstage mit Daten aller Linien; in Klammern der Anteil der Fahrten ≥ 10 min. ` +
+      `Am stärksten gleich laufen ${top.a} und ${top.b} (${f2(top.spearman)}). Im Schnitt: S-Bahn mit S-Bahn ${f2(ss)}, S-Bahn mit U-Bahn ${f2(su)}` +
+      (ss > su + 0.1 ? " – Pendler mehrerer S-Bahn-Linien zu versichern streut das Risiko weniger als eine Mischung mit U-Bahn-Pendlern. " : ". ") +
+      "Wenige Tage: gemeinsame Extremtage sind noch zu selten für eine belastbare Aussage zur Abhängigkeit im Extrem (Tail-Dependence).";
+  }
+
+  const B = d.basisrisiko;
+  if (B && B.faelle) {
+    $("t-basis").innerHTML = zeile(["", "Verlust ≥ 10 min", "Verlust < 10 min"], true) +
+      zeile(["<b>Police zahlt</b>", B.zahlt_und_schaden, B.zahlt_ohne_schaden]) + zeile(["<b>Police zahlt nicht</b>", `<b>${B.schaden_ohne_zahlung}</b>`, B.weder_noch]);
+    $("basis-fazit").textContent = `${pz(B.basisrisiko, 0)} der Pendler, die wirklich 10 Minuten oder mehr verlieren, bekämen nichts – der S1-Zug war weniger als 10 Minuten zu spät, aber der Anschluss wurde verpasst oder fiel aus. ` +
+      `Umgekehrt zahlt die Police in ${pz(B.fehlzahlung, 0)} der Fälle ohne echten Verlust. (${B.faelle} Umstiege an ${B.tage} Tagen.)`;
+  } else {
+    $("t-basis").innerHTML = "<tr><td>Noch zu wenige Umstiege.</td></tr>";
+  }
+}
+</script>
+</body>
+</html>
