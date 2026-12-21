@@ -1,6 +1,6 @@
 # Methodik
 
-Version 1.0 · Stand 19.12.2026
+Version 1.1 · Stand 21.12.2026
 
 Grundsatz: Rohdaten werden unverändert gespeichert. Alle Definitionen werden erst bei der
 Auswertung angewendet und können daher geändert werden, ohne Daten zu verlieren. Jede
@@ -251,10 +251,50 @@ wird deshalb mit AES-256-GCM verschlüsselt (Schlüssel aus einem Passwort per P
 Runden) und nur als einzelne Datei im Zweig `live` abgelegt. Ohne Passwort ist er nicht lesbar; das
 Passwort ist nur für den privaten Gebrauch bestimmt.
 
+## Prognosemodell Version 2 (ab 21.12.2026)
+
+Ersetzt auf der Live-Seite die Nachschlagetabelle; die Tabelle bleibt als Rückfallebene, wenn kein
+Modell geladen werden kann. Code: `auswertung/prognose_merkmale.py`, Training `auswertung/prognose_modell.py`.
+
+- **Fall**: eine S1-Abfahrt zu einem Vorlauf (0, 5, 10, 15, 20, 30 min vor Soll), aus der Endstand-Tabelle.
+  Ausgeschlossen wie bisher: Ausfälle, Bauarbeiten mit Ersatzverkehr. Ziel: tatsächliche Verspätung
+  (unter 0 zählt als 0), an Startbahnhöfen die am nächsten Halt.
+- **Merkmale** (nur, was zum Vorlauf live bekannt ist): App-Anzeige (oder „keine“), Lage der Linie und
+  Zahl der Abfahrten dahinter, Station, Richtung, Ast Flughafen, Startbahnhof ja/nein, Vorlauf,
+  Uhrzeit, Tagesart (Werktag / Samstag / Sonn- und Feiertag), Betriebsphase (Pendel ab 13.12.),
+  Datenbruch (ab 05.11.).
+- **Verfahren**: Gradient Boosting (LightGBM). Quantilmodelle für 10/20/50/80/90 % und
+  Wahrscheinlichkeitsmodelle für mindestens 3, 5 und 10 Minuten. Angezeigt werden der Median als
+  „erwartet“ und die 10–90-%-Spanne auf ganze Minuten gerundet („meist X–Y“).
+- **Training**: jede Nacht aus den letzten 8 Wochen; jüngere Tage zählen mehr (Gewicht halbiert sich alle
+  10 Tage), damit sich das Modell an Betriebsänderungen anpasst. Das Modell bleibt privat (Release-Datei
+  im Daten-Repository); öffentlich sind Zeitraum, Fallzahl und Gewicht der Merkmale
+  (`ergebnisse/prognose_modell.json`).
+- **Keine Untergrenze mehr**: Die Erwartung darf unter der App-Anzeige liegen. Seit dem Datenbruch
+  meldet die App oft „+1“ bei praktisch pünktlichen Zügen; das Modell lernt diese Verzerrung heraus.
+- **Bewertung**: täglich wie bisher, zusätzlich mit dem Modell, das am Vortag live galt
+  (`*_modell`-Spalten in `ergebnisse/prognose_bewertung.csv`).
+
+**Rückblickender Test** (`analysen/prognose_v2_test.py`): 07.–20.12.2026, 627.030 Fälle; alle 2 Tage neu
+gelernt, jeweils nur aus früheren Tagen (wie im Betrieb).
+
+| | App | Tabelle | Modell |
+| --- | --- | --- | --- |
+| mittlere Abweichung, alle Vorläufe | 2,29 min | 2,08 min | **1,71 min** |
+| mittlere Abweichung, 10 min vorher | 2,30 min | 2,04 min | **1,69 min** |
+| mittlere Abweichung, ab 13.12. | 1,81 min | 1,87 min | **1,49 min** |
+| Brier-Score „mindestens 5 min“ (0 = perfekt) | 0,159 | 0,109 | **0,100** |
+| Treffer in der angezeigten Spanne | – | 84 % (20–80 %) | 91 % (10–90 %, Soll 80 %) |
+
+Kalibrierung „mindestens 5 min“: vorhergesagt 3 / 7 / 14 / 25 / 39 / 59 / 90 % → eingetreten
+3 / 8 / 13 / 21 / 35 / 56 / 87 %. Im mittleren Bereich leicht zu pessimistisch (wird vor den Quoten
+nachkalibriert). Die Spanne ist durch das Runden auf ganze Minuten etwas breiter als nötig.
+
 ## Änderungsprotokoll
 
 | Datum | Version | Änderung |
 | --- | --- | --- |
+| 21.12.2026 | 1.1 | Prognosemodell Version 2 (Gradient Boosting, Spannen und Wahrscheinlichkeiten, tägliches Training) ersetzt die Tabelle auf der Live-Seite |
 | 05.11.2026 | 0.9 | Flattern der Schnittstelle erkannt und bereinigt (Endstand Version 4); Poppenbüttel-Teil geprüft; freie Streckenwahl |
 | 19.12.2026 | 1.0 | Fahrplanwechsel 13.12.: Startabfahrten aus Zugherkunft, Soll-Minutensprung, Ohlsdorf-Trennung (Endstand 6–8); Umstiegs-Auswertung Ohlsdorf; Live-Seite mit Umstieg |
 | 03.11.2026 | 0.8 | Live-Seite mit Kurzfrist-Prognose; Endstand Version 3 (Prognose-Merkmale) |
