@@ -75,6 +75,9 @@ def test_live_nutzt_modell(monkeypatch):
 
 
 def test_kalibrierung(monkeypatch):
+    import pytest  # noqa: PLC0415
+
+    pytest.importorskip("sklearn")  # Nachkalibrierung ist abgeschaltet; scikit-learn nur für Versuche nötig
     monkeypatch.setattr(pm, "RUNDEN", 30)
     monkeypatch.setitem(pm.PARAMS, "min_data_in_leaf", 20)
     m = pm.trainieren(kuenstliche_faelle(6000), kalibrieren=True)
