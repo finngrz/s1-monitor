@@ -60,7 +60,7 @@ jobs:
           fi
           mkdir -p site
           python auswertung/aggregieren.py --endstand daten/endstand --ausgabe site/daten
-          cp -r dashboard/index.html dashboard/live.html dashboard/stil.css dashboard/bildfahrplan.js dashboard/schriften site/
+          cp -r dashboard/index.html dashboard/live.html dashboard/stil.css dashboard/bildfahrplan.js dashboard/chart.umd.js dashboard/chart.js-LICENSE.md dashboard/schriften site/
           cp dashboard/live.html site/prognose.html
           python auswertung/fahrzeiten.py --ausgabe site/fahrzeiten.json
           python auswertung/versicherung.py --endstand daten/endstand --ausgabe site/versicherung.json
