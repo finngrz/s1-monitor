@@ -99,6 +99,7 @@ tests/        automated tests
 docs/         methodology and change log (German)
 ```
 
-## Licence
+## Copyright
 
-Code: [MIT](LICENSE). Data and results: see data governance above.
+© 2026 finngrz. All rights reserved. The source code is public for review only; copying, modification or
+reuse requires prior written permission. Data and results: see data governance above.
