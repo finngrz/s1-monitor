@@ -81,3 +81,25 @@ def test_kalibrierung(monkeypatch):
     assert set(m["kalib"]) == set(pm.SCHWELLEN)
     for werte in m["kalib"].values():
         assert len(werte) == 101 and all(a <= b + 1e-9 for a, b in zip(werte, werte[1:]))
+
+
+def test_oeffentlich_ohne_rohdaten(monkeypatch):
+    from live import oeffentlich  # noqa: PLC0415
+
+    monkeypatch.setattr(pm, "RUNDEN", 30)
+    monkeypatch.setitem(pm.PARAMS, "min_data_in_leaf", 20)
+    m = pm.trainieren(kuenstliche_faelle())
+    m["meta"] = {"tage": 3, "erster_tag": "2026-12-14", "letzter_tag": "2026-12-16", "faelle": 4000}
+    L = LiveStand(CFG["live"], REIHE, {}, m)
+    for i, ausfall in enumerate([False, True]):
+        L.aufnehmen({"abfrage_station": "Barmbek", "linie": "S1", "verkehrsmittel": "TRAIN", "richtung": "Poppenbüttel",
+                     "soll_utc": JETZT + timedelta(minutes=10 + 5 * i), "verspaetung_s": 240, "ausfall": ausfall})
+    snap = L.schnappschuss(JETZT)
+    snap["meldungen"] = ["Störung XY"]
+    o = oeffentlich(snap)
+    liste = o["stationen"]["Barmbek"]["ost"]
+    assert len(liste) == 1 and liste[0][1] is None and liste[0][8] == 0   # keine App-Anzeige, kein Ausfall
+    assert o["meldungen"] == [] and o["ansichten"] == []
+    # ohne Modell: keine Abfahrten
+    snap["modell"] = None
+    assert oeffentlich(snap)["stationen"] == {}

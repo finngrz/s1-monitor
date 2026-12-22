@@ -265,12 +265,15 @@ class LiveVeroeffentlichung:
         r = self.sitzung.request(methode, f"https://api.github.com/repos/{self.repo}/{pfad}", json=json_ or None, timeout=20)
         return r
 
-    def _hochladen(self, inhalt: str, nachricht: str = "Live-Stand") -> None:
+    def _hochladen(self, inhalt: str, nachricht: str = "Live-Stand", offen: str | None = None) -> None:
         try:
-            blob = self._api("POST", "git/blobs", content=inhalt, encoding="utf-8")
-            blob.raise_for_status()
-            baum = self._api("POST", "git/trees", tree=[{"path": "live.json", "mode": "100644", "type": "blob",
-                                                          "sha": blob.json()["sha"]}])
+            dateien = [("live.json", inhalt)] + ([("oeffentlich.json", offen)] if offen else [])
+            eintraege = []
+            for pfad, text in dateien:
+                blob = self._api("POST", "git/blobs", content=text, encoding="utf-8")
+                blob.raise_for_status()
+                eintraege.append({"path": pfad, "mode": "100644", "type": "blob", "sha": blob.json()["sha"]})
+            baum = self._api("POST", "git/trees", tree=eintraege)
             baum.raise_for_status()
             commit = self._api("POST", "git/commits", message=nachricht, tree=baum.json()["sha"], parents=[])
             commit.raise_for_status()
@@ -292,7 +295,8 @@ class LiveVeroeffentlichung:
         paket["gzip"] = True
         # Klartext-Hinweis im Commit (ohne Daten), damit der Gesundheits-Check sieht, ob das Modell rechnet
         nachricht = "Live-Stand (Modell)" if schnappschuss.get("modell") else "Live-Stand (Tabelle)"
-        self.faden = threading.Thread(target=self._hochladen, args=(json.dumps(paket), nachricht), daemon=True)
+        offen = json.dumps(oeffentlich(schnappschuss), ensure_ascii=False, separators=(",", ":"))
+        self.faden = threading.Thread(target=self._hochladen, args=(json.dumps(paket), nachricht, offen), daemon=True)
         self.faden.start()
         return True
 
@@ -306,6 +310,23 @@ def tabelle_laden(pfad: Path) -> dict | None:
         return json.loads(pfad.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def oeffentlich(snap: dict) -> dict:
+    """Öffentliche Fassung ohne Rohdaten der Schnittstelle: nur eigene Prognosen (Erwartung, Spanne,
+    Wahrscheinlichkeiten) und Kennzahlen. Entfernt: App-Anzeige, Ausfälle, Meldungstexte, Ansichten.
+    Ohne Prognosemodell keine Abfahrten (die Tabelle würde die App-Anzeige verraten)."""
+    stationen = {}
+    if snap.get("modell"):
+        for st, richtungen in (snap.get("stationen") or {}).items():
+            stationen[st] = {g: [[x[0], None, *x[2:8], 0, *x[9:]] for x in liste if not x[8] and x[7] == "modell"]
+                             for g, liste in richtungen.items()}
+    lage = {g: {k: v for k, v in (l or {}).items() if k in ("mittel_min", "n", "vor_10_min", "tendenz", "klasse")}
+            for g, l in (snap.get("lage") or {}).items()}
+    tab = snap.get("tabelle") or {}
+    return {"oeffentlich": True, "erzeugt_utc": snap.get("erzeugt_utc"), "lage": lage, "lage_min": snap.get("lage_min"),
+            "modell": snap.get("modell"), "tabelle": {"bewertung": tab.get("bewertung")}, "stationen": stationen,
+            "meldungen": [], "ansichten": []}
 
 
 def modell_laden(pfad: Path | None = None) -> dict | None:

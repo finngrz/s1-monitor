@@ -44,6 +44,9 @@
   td { padding: 7px 4px; border-top: 1px solid var(--rand); vertical-align: top; }
   td.zeit { font-weight: 650; width: 54px; }
   td.app { width: 64px; }
+  .oeffentlich .app, .oeffentlich .nur-privat { display: none !important; }
+  html:not(.oeffentlich) .nur-oeffentlich { display: none !important; }
+  .hinweis-oeff { font-size: 13px; color: var(--leise); margin: 0 0 10px; }
   .erw { font-weight: 650; }
   .spanne { color: var(--leise); font-size: 13px; }
   .punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
@@ -101,7 +104,7 @@
 </dialog>
 <main>
   <header>
-    <h1>S1 live</h1>
+    <h1><span class="nur-privat">S1 live</span><span class="nur-oeffentlich">S1 Prognose Hamburg</span></h1>
     <span class="leise"><span id="stand"></span><button class="i" data-info="stand" aria-label="Erklärung: Stand">i</button></span>
   </header>
 
@@ -118,6 +121,8 @@
   <p class="fehler" id="fehler" hidden></p>
 
   <div id="inhalt" hidden>
+    <p class="hinweis-oeff nur-oeffentlich">Privates, nicht-kommerzielles Projekt – kein Angebot des hvv. Die Zahlen sind
+      eigene Prognosen aus gesammelten Echtzeitdaten. Maßgeblich bleiben die hvv-App und die Anzeigen am Bahnsteig; dort stehen auch Ausfälle und Störungsmeldungen.</p>
     <section class="karte" id="wahl-karte">
       <div class="wahl">
         <label>Von<select id="von" aria-label="Startstation"></select></label>
@@ -130,19 +135,26 @@
     <div id="meldungen"></div>
     <div id="ansichten"></div>
     <footer class="leise">
-      <p><b>App</b>: was die hvv-Schnittstelle gerade anzeigt („–“: noch keine Echtzeitangabe). <b>Erwartet</b>: was in vergleichbaren Lagen tatsächlich
+      <p class="nur-privat"><b>App</b>: was die hvv-Schnittstelle gerade anzeigt („–“: noch keine Echtzeitangabe). <b>Erwartet</b>: was in vergleichbaren Lagen tatsächlich
         passiert ist (Mittelwert, darunter die übliche Spanne). Grundlage: <span id="basis"></span>.<button class="i" data-info="grundlage" aria-label="Erklärung: Grundlage">i</button></p>
       <p id="treffsicherheit" hidden></p>
       <p><b>Lage der Linie</b>: durchschnittliche Verspätung aller S1-Abfahrten der Richtung in den letzten 20 Minuten.
         Aussagekräftig für etwa die nächsten 20–30 Minuten.</p>
       <p>Ab Poppenbüttel zeigt die Schnittstelle vor der Abfahrt fast immer „pünktlich“. Dort zählt die Lage der
         Gegenrichtung, denn der ankommende Zug fährt zurück.</p>
-      <p><a href="./">Zur Statistik</a> · <a href="#" id="abmelden">Passwort vergessen</a></p>
+      <p><a href="./">Zur Statistik</a> · <a href="versicherung.html" class="nur-oeffentlich">Verspätungsversicherung</a><span class="nur-privat"> · <a href="#" id="abmelden">Passwort vergessen</a></span></p>
+      <p class="nur-oeffentlich">Ausgefallene Züge werden hier nicht angezeigt. Quellcode und Methode: <a href="https://github.com/finngrz/s1-monitor">github.com/finngrz/s1-monitor</a>.</p>
     </footer>
   </div>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
+// Öffentliche Fassung (prognose.html): ohne Passwort, nur eigene Prognosen, keine App-Werte, keine Ausfälle
+const OEFFENTLICH = /prognose\.html$/.test(location.pathname) || new URLSearchParams(location.search).has("oeffentlich");
+if (OEFFENTLICH) {
+  document.documentElement.classList.add("oeffentlich");
+  document.title = "S1 Prognose Hamburg";
+}
 const SPEICHER = "s1live_pw";
 const merken = { lesen() { try { return localStorage.getItem(SPEICHER); } catch { return null; } },
                  schreiben(v) { try { v ? localStorage.setItem(SPEICHER, v) : localStorage.removeItem(SPEICHER); } catch {} } };
@@ -152,8 +164,9 @@ function quelle() {
   const q = new URLSearchParams(location.search).get("quelle");
   if (q) return [q];
   const besitzer = location.hostname.split(".")[0], repo = location.pathname.split("/").filter(Boolean)[0] || "s1-monitor";
-  return [`https://api.github.com/repos/${besitzer}/${repo}/contents/live.json?ref=live`,
-          `https://raw.githubusercontent.com/${besitzer}/${repo}/live/live.json`];
+  const datei = OEFFENTLICH ? "oeffentlich.json" : "live.json";
+  return [`https://api.github.com/repos/${besitzer}/${repo}/contents/${datei}?ref=live`,
+          `https://raw.githubusercontent.com/${besitzer}/${repo}/live/${datei}`];
 }
 
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -223,7 +236,7 @@ function zeigen(d) {
     }).join("") : `<tr><td colspan="3" class="leise">Keine Abfahrten in den nächsten 45 Minuten.</td></tr>`;
     const ib = (k, n) => `<button class="i" data-info="${k}" aria-label="Erklärung: ${n}">i</button>`;
     return `<section class="karte"><h2>${a.titel}${a.startbahnhof ? ib("startbahnhof", "Startbahnhof") : ""}</h2>
-      <table><thead><tr><th>Plan${ib("plan", "Plan")}</th><th>App${ib("app", "App")}</th><th>Verspätung${ib("erwartet", "Erwartete Verspätung")}</th></tr></thead><tbody>${zeilen}</tbody></table></section>`;
+      <table><thead><tr><th>Plan${ib("plan", "Plan")}</th><th class="app">App${ib("app", "App")}</th><th>Verspätung${ib("erwartet", "Erwartete Verspätung")}</th></tr></thead><tbody>${zeilen}</tbody></table></section>`;
   }).join("");
   const t = d.tabelle || {};
   $("basis").textContent = t.tage ? `${t.tage} Tage, ${Number(t.abfahrten).toLocaleString("de-DE")} Abfahrten (bis ${datum(t.letzter_tag)})` : "noch keine Prognose-Tabelle, nur App-Werte";
@@ -440,7 +453,7 @@ function strecke(d) {
   const einstellung = umstieg ? `<p class="leise umstieg-einstellung">Seit 13.12. mit Umstieg in Ohlsdorf. Mindest-Umstiegszeit:
       <select id="umstiegszeit" aria-label="Mindest-Umstiegszeit in Ohlsdorf">${[1, 2, 3, 4, 5, 6].map((m) => `<option value="${m}"${m === umstiegMin ? " selected" : ""}>${m} min</option>`).join("")}</select>${ib("umstieg", "Umstieg")}</p>` : "";
   $("ansichten").innerHTML = `<section class="karte"><h2>${wahl[0]} → ${wahl[1]}${start ? ib("startbahnhof", "Startbahnhof") : ""}</h2>${einstellung}
-    <table><thead><tr><th>Ab${ib("plan", "Ab")}</th><th>App${ib("app", "App")}</th><th>Verspätung${ib("erwartet", "Erwartete Verspätung")}</th><th>Ankunft${ib("ankunft", "Ankunft")}</th></tr></thead><tbody>${zeilen}</tbody></table></section>`;
+    <table><thead><tr><th>Ab${ib("plan", "Ab")}</th><th class="app">App${ib("app", "App")}</th><th>Verspätung${ib("erwartet", "Erwartete Verspätung")}</th><th>Ankunft${ib("ankunft", "Ankunft")}</th></tr></thead><tbody>${zeilen}</tbody></table></section>`;
   const sel = $("umstiegszeit");
   if (sel) sel.addEventListener("change", () => { umstiegMin = +sel.value; schreiben(UMSTIEG_SPEICHER, umstiegMin); zeigen(letzterStand); });
 }
@@ -542,7 +555,7 @@ function abfahrtInfo(a, x) {
          ["mindestens 10 min", ueberK(x.ueber, 10)], ["mindestens 15 min", ueberK(x.ueber, 15)]]
         .map(([t, p]) => `<tr><td>${t}</td><td>${prozent(p)}</td><td><b>${quote(p)}</b></td></tr>`).join("")}</table>
       <p class="leise">Faire Quote = 1 ÷ Wahrscheinlichkeit, ohne Marge. Nur zur Anschauung, keine Wetten.<button class="i" data-info="quoten" aria-label="Erklärung: Quoten">i</button></p>` : ""}
-    <p>Berücksichtigt: App-Anzeige${x.app_min != null ? ` (gerade ${minuten(x.app_min)} min)` : " (keine)"}, Lage der Linie${x.lage_min != null ? ` (Ø ${x.lage_min.toLocaleString("de-DE")} min)` : ""}, Station, Richtung, Zeit bis zur Abfahrt, Uhrzeit und Wochentag.</p>`];
+    <p>Berücksichtigt: App-Anzeige${OEFFENTLICH ? "" : x.app_min != null ? ` (gerade ${minuten(x.app_min)} min)` : " (keine)"}, Lage der Linie${x.lage_min != null ? ` (Ø ${x.lage_min.toLocaleString("de-DE")} min)` : ""}, Station, Richtung, Zeit bis zur Abfahrt, Uhrzeit und Wochentag.</p>`];
   }
   if (x.zelle === undefined && x.faelle) return [`${x.soll} ab ${a.station}`, `<p>Grundlage: ${Number(x.faelle).toLocaleString("de-DE")} vergleichbare Fälle. Sie waren im Mittel ${minuten(x.erwartet_min)} min zu spät, die mittlere Spanne war ${x.von_min} bis ${x.bis_min} min. Die genauen Merkmale erscheinen ab dem nächsten Sammel-Lauf.</p>`];
   if (!x.zelle) return [`${x.soll} ab ${a.station}`, `<p>Für diese Situation gibt es noch keine Vergleichsfälle. Angezeigt wird deshalb nur der App-Wert.</p>`];
@@ -586,6 +599,21 @@ function alter() {
 }
 
 async function laden() {
+  if (OEFFENTLICH) {
+    try {
+      const d = await holen();
+      $("inhalt").hidden = false;
+      zeigen(d);
+      if (!Object.keys(d.stationen || {}).length) {
+        $("fehler").hidden = false;
+        $("fehler").textContent = "Die Prognose ist gerade nicht verfügbar (Modell wird neu geladen). Bitte später noch einmal schauen.";
+      }
+    } catch (e) {
+      $("fehler").hidden = false;
+      $("fehler").textContent = "Prognose nicht erreichbar (" + e.message + "). Neuer Versuch gleich.";
+    }
+    return;
+  }
   if (!passwort) { $("anmelden").hidden = false; return; }
   try {
     const paket = await holen();
