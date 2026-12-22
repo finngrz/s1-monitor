@@ -6,112 +6,99 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>S1-Monitor · Pendler-Police</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="stil.css">
 <style>
-  :root {
-    --bg: #f9f9f7; --flaeche: #fcfcfb; --rand: #e4e3df; --text: #0b0b0b; --leise: #52514e;
-    --s1: #2a78d6; --s2: #eb6834; --raster: #ecebe7; --hinweis-bg: #fff4dd; --hinweis-rand: #eda100;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0d0d0d; --flaeche: #1a1a19; --rand: #383835; --text: #f0efec; --leise: #c3c2b7;
-            --s1: #3987e5; --s2: #d95926; --raster: #2a2a28; --hinweis-bg: #2b2414; --hinweis-rand: #c98500; }
-  }
+  :root { --bg: var(--grund); --flaeche: var(--karte); --rand: var(--linie); --text: var(--tinte); --leise: var(--gedaempft);
+          --s1: var(--akzent); --s2: var(--punkt-mittel); --raster: var(--linie); }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 16px; }
-  h1 { font-size: 24px; margin: 8px 0 2px; }
-  h2 { font-size: 18px; margin: 0 0 6px; }
-  .unter { color: var(--leise); margin: 0 0 12px; }
-  .hinweis { background: var(--hinweis-bg); border: 1px solid var(--hinweis-rand); border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-size: 14px; }
-  .kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 12px 0; }
-  .kachel { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 10px; padding: 12px; }
-  .kachel .wert { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; }
+  main { max-width: 1040px; margin: 0 auto; padding: 12px 16px 32px; }
+  .held { background: #111827; color: #F9FAFB; border-radius: 20px; padding: 24px 26px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; justify-content: space-between; }
+  .held h1 { font-size: clamp(26px, 4vw, 40px); line-height: 1.1; margin: 4px 0 0; max-width: 620px; }
+  .held .klein { color: #D1D5DB; }
+  .praemie { text-align: right; } .praemie .gross { font-size: clamp(44px, 6vw, 60px); font-weight: 700; line-height: 1; }
+  .reihe { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
+  .reihe > * { flex: 1 1 220px; min-width: 0; }
+  .kachel, .karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 16px 18px; }
+  .kachel .wert { font-family: "Space Grotesk", Inter, sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
   .kachel .name { color: var(--leise); font-size: 13px; }
-  .karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  .karte { margin: 14px 0; overflow-x: auto; }
+  .karte h2 { font-size: 19px; margin: 0 0 10px; }
   .karte p { margin: 6px 0; }
-  .erk { color: var(--leise); font-size: 13px; }
+  .erk, .klein { color: var(--leise); font-size: 13px; }
+  .balken { display: flex; height: 18px; gap: 3px; }
+  .balken span:first-child { border-radius: 4px 0 0 4px; } .balken span:last-child { border-radius: 0 4px 4px 0; }
+  .legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--leise); margin-top: 10px; }
+  .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
   .diagramm { position: relative; height: 260px; margin: 8px 0; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 8px 0; }
-  th, td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--rand); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 6px 0; }
+  th, td { text-align: left; padding: 7px 8px 7px 0; border-bottom: 1px solid var(--rand); }
   td.z, th.z { text-align: right; white-space: nowrap; }
-  .karte { overflow-x: auto; }
   .fazit { font-weight: 600; }
-  footer, .klein { color: var(--leise); font-size: 13px; }
-  footer { margin: 24px 0; }
+  details.mehr > summary { cursor: pointer; font-weight: 600; padding: 14px 18px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; list-style: none; }
+  details.mehr > summary::after { content: " +"; color: var(--leise); }
+  details.mehr[open] > summary::after { content: " –"; }
+  footer { color: var(--leise); font-size: 13px; margin: 24px 0; }
   a { color: var(--s1); }
-  details summary { cursor: pointer; color: var(--s1); }
-  .marke { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Was würde eine Verspätungsversicherung für die S1 kosten?</h1>
-  <p class="unter">Gedankenexperiment eines parametrischen Versicherungsprodukts, gerechnet mit den eigenen Messdaten des <a href="index.html">S1-Monitors</a>. Kein Angebot.</p>
+  <header class="kopf">
+    <a class="marke" href="./">S1-Monitor</a>
+    <nav class="navi" aria-label="Bereiche"><a href="prognose.html">Prognose</a><a href="./">Statistik</a><a href="versicherung.html" aria-current="page">Versicherung</a></nav>
+  </header>
 
-  <div class="hinweis" id="stand">Lade …</div>
+  <section class="held">
+    <div><div class="klein">Parametrische Versicherung · Gedankenexperiment</div>
+      <h1 id="held-titel">Automatisch Geld, wenn die S1 zu spät ist</h1></div>
+    <div class="praemie"><div class="gross" id="held-praemie">–</div><div class="klein">Prämie im Monat</div></div>
+  </section>
 
-  <div class="karte" lang="en">
-    <h2>In English</h2>
-    <p id="englisch"></p>
+  <div class="reihe" id="kacheln"></div>
+
+  <div class="reihe">
+    <section class="karte" style="margin:0">
+      <h2>So entsteht die Prämie</h2>
+      <div class="balken" id="balken" role="img" aria-label="Zusammensetzung der Prämie"></div>
+      <div class="legende" id="balken-legende"></div>
+      <p class="erk" id="balken-fazit"></p>
+    </section>
+    <section class="karte" style="margin:0">
+      <h2>Seltene Tage</h2>
+      <div class="erk">Anteil der Fahrten, die auslösen</div>
+      <table id="t-selten"></table>
+    </section>
   </div>
 
-  <div class="karte">
-    <h2>Das Produkt</h2>
-    <p>Eine <b>parametrische</b> Police zahlt nicht nach Schadennachweis, sondern automatisch, sobald ein messbarer Index eine Schwelle überschreitet – wie bei Erdbeben- oder Regenversicherungen. Hier:</p>
-    <ul id="produkt"></ul>
-    <p class="erk">Ausgeschlossen: angekündigte Bauarbeiten mit Ersatzverkehr (vorher bekanntes Risiko) und Stunden, in denen die Messung lückenhaft war (Index nicht feststellbar). Das betrifft <span id="ausgeschl"></span> der Fahrten.</p>
-  </div>
+  <section class="karte">
+    <h2 id="basis-zahl" style="font-size:34px;color:var(--schlecht);margin:0"></h2>
+    <p id="basis-kurz"></p>
+  </section>
 
-  <div class="kacheln" id="kacheln"></div>
+  <p class="klein" id="stand">Lade …</p>
 
-  <div class="karte">
-    <h2>1. Wie oft würde die Police zahlen?</h2>
-    <p class="erk">Anteil der versicherten Fahrten je Schwelle. Spanne: 90-%-Intervall per Bootstrap über ganze Tage (Verspätungen eines Tages hängen zusammen, deshalb nicht über einzelne Fahrten).</p>
-    <table id="t-haeufigkeit"></table>
-    <p class="erk">Verlauf des 10-Minuten-Auslösers: <span id="zeitraeume"></span>. Die Häufigkeit schwankt stark – eine Prämie aus wenigen Wochen trägt ein Änderungsrisiko.</p>
-  </div>
-
-  <div class="karte">
-    <h2>2. Kumul: Störungen treffen alle Versicherten gleichzeitig</h2>
-    <p>Bei 1000 Pendlern ist der erwartete Jahresschaden gleich, egal ob man Fahrten als unabhängig betrachtet oder nicht. Das <b>Risiko</b> ist es nicht: Ein Stellwerksausfall löst bei allen gleichzeitig aus. Simuliert wurden <span class="simjahre"></span> Jahre, indem ganze gemessene Wochen gezogen wurden – Störungen und Serien bleiben so zusammen.</p>
-    <div class="diagramm"><canvas id="c-verteilung" role="img" aria-label="Verteilung des simulierten Jahresschadens"></canvas></div>
-    <table id="t-portfolio"></table>
-    <p class="fazit" id="kumul-fazit"></p>
-    <p class="erk">Prämie = (erwarteter Schaden + <span id="coc"></span> Kapitalkosten auf das Risikokapital) ÷ (1 − <span id="kosten"></span> Kostenquote). Risikokapital = 99,5-%-Quantil minus Erwartungswert (1-in-200-Jahre, wie unter Solvency II). Grenze: Aus <span id="wochen"></span> gemessenen Wochen kann die Simulation keine schlimmere Woche erzeugen als je gesehen – das Risikokapital ist eher zu niedrig.</p>
-  </div>
-
-  <div class="karte">
-    <h2>3. Produktvarianten</h2>
-    <p class="erk">Höhere Schwellen lösen seltener aus und vertragen höhere Auszahlungen. Der Kumul (Faktor beim Risikokapital) ist bei häufigen Kleinschäden am größten.</p>
-    <table id="t-varianten"></table>
-  </div>
-
-  <div class="karte">
-    <h2>4. Extremtage und Wiederkehrperioden</h2>
-    <p>Index je Arbeitstag: Anteil der Hauptverkehrs-Fahrten mit mindestens 10 Minuten Verspätung oder Ausfall. Wie schlimm wird ein Tag, der nur alle 20, 50 oder 250 Arbeitstage vorkommt?</p>
-    <div class="diagramm"><canvas id="c-extrem" role="img" aria-label="Tagesindex gegen Wiederkehrperiode"></canvas></div>
-    <table id="t-extrem"></table>
-    <p class="erk" id="extrem-methode"></p>
-  </div>
-
-  <div class="karte">
-    <h2>5. Kumul über Linien</h2>
-    <p>Würde ein Versicherer Pendler mehrerer Linien versichern: Fallen schlechte Tage zusammen? Rangkorrelation (Spearman) der Tagesindizes, gemessen an den Stationen dieses Projekts.</p>
-    <table id="t-linien"></table>
-    <p class="erk" id="linien-erk"></p>
-  </div>
-
-  <div class="karte">
-    <h2>6. Basisrisiko: zahlt die Police, wenn der Pendler wirklich Zeit verliert?</h2>
-    <p>Seit 13.12.2026 steigt man in Ohlsdorf zwischen S1 und Pendelzug Poppenbüttel um. Der Index misst nur die Verspätung des S1-Zugs; der tatsächliche Schaden ist, wie viel später man Ohlsdorf verlässt (2 Minuten Umstiegszeit angenommen). Hauptverkehrszeit, werktags:</p>
-    <table id="t-basis"></table>
-    <p class="fazit" id="basis-fazit"></p>
-    <p class="erk">Abhilfe: den Index auf die ganze Reise legen (Abfahrt des Anschlusszugs gemessen). Das senkt das Basisrisiko, macht den Index aber von einer Annahme zur Umstiegszeit abhängig.</p>
-  </div>
+  <details class="mehr">
+    <summary>Die ganze Rechnung</summary>
+    <div class="karte"><h2>Das Produkt</h2><ul id="produkt"></ul>
+      <p class="erk">Ausgeschlossen: angekündigte Bauarbeiten mit Ersatzverkehr und Stunden mit lückenhafter Messung (<span id="ausgeschl"></span> der Fahrten).</p></div>
+    <div class="karte"><h2>Wie oft zahlt die Police?</h2><table id="t-haeufigkeit"></table><p class="erk">Spanne: 90 %, Bootstrap über ganze Tage. Verlauf: <span id="zeitraeume"></span></p></div>
+    <div class="karte"><h2>Kumul: alle Versicherten gleichzeitig</h2>
+      <p class="erk"><span class="simjahre"></span> simulierte Jahre aus <span id="wochen"></span> gemessenen Wochen, 1000 Pendler. Prämie = (Schaden + <span id="coc"></span> Kapitalkosten auf das 99,5-%-Risikokapital) ÷ (1 − <span id="kosten"></span> Kosten).</p>
+      <div class="diagramm"><canvas id="c-verteilung" role="img" aria-label="Verteilung des simulierten Jahresschadens"></canvas></div>
+      <table id="t-portfolio"></table><p class="fazit" id="kumul-fazit"></p></div>
+    <div class="karte"><h2>Varianten</h2><table id="t-varianten"></table></div>
+    <div class="karte"><h2>Extremtage</h2>
+      <div class="diagramm"><canvas id="c-extrem" role="img" aria-label="Tagesindex gegen Wiederkehrperiode"></canvas></div>
+      <table id="t-extrem"></table><p class="erk" id="extrem-methode"></p></div>
+    <div class="karte"><h2>Kumul über Linien</h2><table id="t-linien"></table><p class="erk" id="linien-erk"></p></div>
+    <div class="karte"><h2>Basisrisiko am Umstieg Ohlsdorf</h2><table id="t-basis"></table><p id="basis-fazit"></p></div>
+    <div class="karte" lang="en"><h2>In English</h2><p id="englisch"></p></div>
+  </details>
 
   <footer>
-    Methode und Code: <a href="https://github.com/finngrz/s1-monitor/blob/main/auswertung/versicherung.py">auswertung/versicherung.py</a> ·
-    Daten: Echtzeit-Schnittstelle des hvv (Geofox), eigene Messung; veröffentlicht werden nur Kennzahlen. ·
-    Wird bei jeder Aktualisierung des Dashboards neu gerechnet.
+    Gedankenexperiment, kein Angebot. Eigene Messung über die Echtzeit-Schnittstelle des hvv; veröffentlicht werden nur Kennzahlen.
+    <a href="https://github.com/finngrz/s1-monitor/blob/main/auswertung/versicherung.py">Methode und Code</a>
   </footer>
 </main>
 <script>
@@ -127,19 +114,34 @@ fetch("versicherung.json", { cache: "no-store" }).then((r) => r.json()).then(zei
 
 function zeigen(d) {
   const A = d.annahmen, P = d.portfolio, K = P.mit_kumul, U = P.unabhaengig, h10 = d.haeufigkeit.find((h) => h.schwelle_min === A.schwelle_min);
-  $("stand").textContent = `Datengrundlage: ${d.arbeitstage} Arbeitstage (${datum(d.erster_tag)} bis ${datum(d.letzter_tag)}), ${d.fahrten_versichert.toLocaleString("de-DE")} versicherte Fahrten. Wenige Wochen Daten: Alle Zahlen sind vorläufig und werden mit jeder Woche belastbarer.`;
+  $("stand").textContent = `${d.arbeitstage} Arbeitstage eigener Messdaten (${datum(d.erster_tag)} bis ${datum(d.letzter_tag)}), vorläufig.`;
   $("produkt").innerHTML = [
     `versichert: jede S1-Fahrt in der Hauptverkehrszeit (werktags ${A.spitzen.map(([a, b]) => `${a}–${b} Uhr`).join(" und ")}), ${A.fahrten_tag} Fahrten je Arbeitstag`,
     `Auslöser: Abfahrt mindestens <b>${A.schwelle_min} Minuten</b> später als geplant oder Ausfall`,
     `Auszahlung: <b>${eur(A.auszahlung_eur)}</b> je ausgelöster Fahrt, automatisch`,
     `Portfolio: ${A.portfolio.toLocaleString("de-DE")} Pendler, ${A.arbeitstage_jahr} Arbeitstage im Jahr`].map((t) => `<li>${t}</li>`).join("");
   $("ausgeschl").textContent = pz(d.ausgeschlossen_anteil, 0);
+  const BR = d.basisrisiko || {}, EX = d.extremtage || {};
+  $("held-titel").textContent = `${eur(A.auszahlung_eur)} automatisch, wenn die S1 ${A.schwelle_min} Minuten zu spät ist`;
+  $("held-praemie").textContent = eur(Math.round(K.praemie_monat_je_pendler_eur));
   $("kacheln").innerHTML = [
-    [pz(h10.p), `der Fahrten lösen aus (mindestens ${A.schwelle_min} min)`],
-    [eur(K.erwartet_eur / A.portfolio / 12, 2), "erwarteter Schaden je Pendler und Monat"],
-    [eur(K.praemie_monat_je_pendler_eur, 2), "Prämie je Pendler und Monat"],
-    [P.kumulfaktor_kapital.toLocaleString("de-DE") + "×", "Risikokapital durch Kumul gegenüber unabhängigen Fahrten"],
-  ].map(([w, n]) => `<div class="kachel"><div class="wert">${w}</div><div class="name">${n}</div></div>`).join("");
+    [pz(h10.p), "der Fahrten lösen aus", "var(--tinte)"],
+    [P.kumulfaktor_kapital.toLocaleString("de-DE") + "×", "Risikokapital durch Kumul", "var(--mittel)"],
+    [BR.faelle ? pz(BR.basisrisiko, 0) : "–", "Basisrisiko in Ohlsdorf", "var(--schlecht)"],
+  ].map(([w, n, f]) => `<div class="kachel"><div class="wert" style="color:${f}">${w}</div><div class="name">${n}</div></div>`).join("");
+  const sch = K.erwartet_eur / A.portfolio / 12, kap = A.kapitalkosten * K.risikokapital_eur / A.portfolio / 12,
+        kos = K.praemie_monat_je_pendler_eur - sch - kap;
+  const teile = [[sch, "var(--tinte)", "Schaden"], [kap, "var(--punkt-mittel)", "Kapital"], [kos, "var(--linie)", "Kosten"]];
+  $("balken").innerHTML = teile.map(([w, f]) => `<span style="flex:${Math.max(w, 0.6)};background:${f}"></span>`).join("");
+  $("balken-legende").innerHTML = teile.map(([w, f, t]) => `<span><i style="background:${f}"></i>${t} ${eur(w, 2)}</span>`).join("");
+  $("balken-fazit").textContent = `Der Kumul vervielfacht das Kapital, kostet aber nur ${Math.round(kap * 100)} Cent im Monat.`;
+  if (EX.wiederkehr) $("t-selten").innerHTML = [["typischer Tag", EX.median_tag], ["1 × in 20 Tagen", EX.wiederkehr["20"].wert],
+    ["1 × in 50 Tagen", EX.wiederkehr["50"].wert], ["1 × im Jahr", EX.wiederkehr["250"].wert]].map(([t, w]) => zeile([t, `<b>${pz(w, 0)}</b>`])).join("");
+  if (BR.faelle) {
+    $("basis-zahl").textContent = `${BR.schaden_ohne_zahlung} von ${BR.schaden_ohne_zahlung + BR.zahlt_und_schaden}`;
+    $("basis-kurz").textContent = `Pendlern mit ${A.schwelle_min}+ Minuten Verlust in Ohlsdorf bekämen nichts: Ihr Zug war pünktlich genug, der Anschluss trotzdem weg.`;
+  }
+
   $("englisch").textContent = `Thought experiment: a parametric delay cover for Hamburg's S1 commuter rail, priced on ${d.arbeitstage} working days of this project's own real-time measurements. ` +
     `A trip triggers when it departs at least ${A.schwelle_min} minutes late or is cancelled (${pz(h10.p)} of peak-hour trips). Paying ${eur(A.auszahlung_eur)} per trigger, the expected loss is ${eur(K.erwartet_eur / A.portfolio / 12, 2)} per commuter and month; ` +
     `with a ${pz(A.kapitalkosten, 0)} cost of capital on the 1-in-200 risk capital and a ${pz(A.kostenquote, 0)} expense ratio, the premium is ${eur(K.praemie_monat_je_pendler_eur, 2)}. ` +

@@ -46,7 +46,9 @@ jobs:
       - name: Prognosemodell holen (privat; ohne Modell nutzt die Live-Seite die Tabelle)
         env:
           GH_TOKEN: ${{ secrets.DATEN_TOKEN }}
-        run: gh release download prognose-modell -R "${{ vars.DATEN_REPO }}" -p prognose_modell.json.gz -D modell --clobber || echo "Noch kein Modell."
+        run: |
+          gh release download prognose-modell -R "${{ vars.DATEN_REPO }}" -p prognose_modell.json.gz -D modell --clobber || echo "Noch kein Modell."
+          gh release download prognose-modell -R "${{ vars.DATEN_REPO }}" -p bildfahrplan_privat.json -D modell --clobber || echo "Noch kein Bildfahrplan."
 
       - name: Benötigte Tage bestimmen
         id: tage

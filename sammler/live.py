@@ -59,6 +59,8 @@ class LiveStand:
         self.tabelle = tabelle or {}
         self.modell = modell  # lernendes Modell (Version 2); ohne Modell gilt die Tabelle
         self.prog: dict[tuple, dict] = {}
+        # Bildfahrplan mit echten Zügen des letzten Werktags (privat, nur im verschlüsselten Stand)
+        self.bildfahrplan = privat_laden("bildfahrplan_privat.json")
         self.werte: dict[tuple, dict] = {}  # (Station, Soll, Richtung) -> letzter Stand
         self.meldungen: list[str] = []
 
@@ -243,6 +245,7 @@ class LiveStand:
             # Verteilung: Wahrscheinlichkeit in Promille für mindestens 1, 2, 3, 4, 5, 6, 8, 10, 15 min (modell.schwellen)
             "stationen": self.alle_stationen(jetzt_utc),
             "lage_min": {g: lage[g]["mittel_min"] for g in lage},
+            "bildfahrplan": self.bildfahrplan,
         }
 
 
@@ -327,6 +330,15 @@ def oeffentlich(snap: dict) -> dict:
     return {"oeffentlich": True, "erzeugt_utc": snap.get("erzeugt_utc"), "lage": lage, "lage_min": snap.get("lage_min"),
             "modell": snap.get("modell"), "tabelle": {"bewertung": tab.get("bewertung")}, "stationen": stationen,
             "meldungen": [], "ansichten": []}
+
+
+def privat_laden(name: str) -> dict | None:
+    """Kleine private Zusatzdatei aus modell/ (vom Workflow aus dem Daten-Repository geholt)."""
+    pfad = Path(__file__).resolve().parent.parent / "modell" / name
+    try:
+        return json.loads(pfad.read_text(encoding="utf-8")) or None
+    except (OSError, ValueError):
+        return None
 
 
 def modell_laden(pfad: Path | None = None) -> dict | None:

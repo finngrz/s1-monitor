@@ -5,21 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>S1-Monitor Hamburg</title>
+<link rel="stylesheet" href="stil.css">
+<script src="bildfahrplan.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  :root {
-    --bg: #f9f9f7; --flaeche: #fcfcfb; --rand: #e4e3df; --text: #0b0b0b; --leise: #52514e;
-    --s1: #2a78d6; --s2: #eb6834; --raster: #ecebe7; --hinweis-bg: #fff4dd; --hinweis-rand: #eda100;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0d0d0d; --flaeche: #1a1a19; --rand: #383835; --text: #f0efec; --leise: #c3c2b7;
-      --s1: #3987e5; --s2: #d95926; --raster: #2a2a28; --hinweis-bg: #2b2414; --hinweis-rand: #c98500;
-    }
-  }
+  :root { --bg: var(--grund); --flaeche: var(--karte); --rand: var(--linie); --text: var(--tinte); --leise: var(--gedaempft);
+          --s1: var(--akzent); --s2: var(--punkt-mittel); --raster: var(--linie); --hinweis-bg: var(--mittel-bg); --hinweis-rand: var(--mittel); }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
-         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+         font-size: 15px; line-height: 1.5; }
   main { max-width: 1080px; margin: 0 auto; padding: 16px; }
   h1 { font-size: 24px; margin: 8px 0 2px; }
   h2 { font-size: 17px; margin: 0 0 4px; }
@@ -33,10 +27,10 @@
   select, input[type=range] { font: inherit; }
   select { padding: 4px 6px; border-radius: 6px; border: 1px solid var(--rand); background: var(--flaeche); color: var(--text); }
   .kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 12px 0; }
-  .kachel { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 10px; padding: 12px; }
-  .kachel .wert { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kachel { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; }
+  .kachel .wert { font-family: "Space Grotesk", Inter, sans-serif; letter-spacing: -0.02em; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .kachel .name { color: var(--leise); font-size: 13px; }
-  .karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 10px; padding: 14px; margin: 12px 0; }
+  .karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
   .karte p.erk { color: var(--leise); font-size: 13px; margin: 0 0 10px; }
   .diagramm { position: relative; height: 280px; }
   .diagramm.hoch { height: 620px; }
@@ -47,15 +41,27 @@
   a { color: var(--s1); }
   .klein { font-size: 13px; color: var(--leise); }
   .fazit { font-size: 15px; margin: 6px 0 0; }
+  .kacheln .kachel:first-child { grid-column: span 2; } .kacheln .kachel:first-child .wert { font-size: 52px; color: var(--ok); }
+  .filter { border-radius: 16px; }
+  details.mehr > summary { cursor: pointer; font-weight: 600; padding: 14px 18px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; list-style: none; margin: 14px 0; }
+  details.mehr > summary::after { content: " +"; color: var(--leise); }
+  details.mehr[open] > summary::after { content: " –"; }
+  .bf-legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--leise); margin-top: 8px; }
+  .bf-legende i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+  .stundenwahl { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+  .stundenwahl button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--rand); background: var(--flaeche); color: var(--text); cursor: pointer; }
+  .stundenwahl button[aria-pressed="true"] { background: var(--tinte); color: var(--grund); border-color: var(--tinte); }
+  @media (max-width: 520px) { .kacheln .kachel:first-child { grid-column: 1 / -1; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>S1-Monitor Hamburg</h1>
-  <p class="unter">Wie pünktlich ist die S1 wirklich? Unabhängige Auswertung der offiziellen Echtzeitdaten.</p>
-  <p class="klein">Auch: <a href="versicherung.html">Was würde eine Verspätungsversicherung für die S1 kosten?</a></p>
+  <header class="kopf">
+    <a class="marke" href="./">S1-Monitor</a>
+    <nav class="navi" aria-label="Bereiche"><a href="prognose.html">Prognose</a><a href="./" aria-current="page">Statistik</a><a href="versicherung.html">Versicherung</a></nav>
+  </header>
 
-  <div class="hinweis" id="banner">Probebetrieb. Daten werden noch gesammelt.</div>
+  <p class="klein" id="banner">Lade …</p>
 
   <div class="filter" role="group" aria-label="Filter">
     <label>Pünktlich bei weniger als
@@ -90,12 +96,21 @@
     <div class="diagramm"><canvas id="c-tag" role="img" aria-label="Pünktlichkeit je Tag"></canvas></div>
   </section>
 
+  <section class="karte" id="bf-karte" hidden>
+    <h2>Bildfahrplan: der typische Zug</h2>
+    <p class="erk" id="bf-erk"></p>
+    <div class="stundenwahl" id="bf-stunden" role="group" aria-label="Abfahrtsstunde"></div>
+    <div style="overflow-x:auto"><div style="min-width:620px" id="bf"></div></div>
+    <div class="bf-legende" id="bf-legende"></div>
+  </section>
+
   <section class="karte">
     <h2>Pünktlichkeit nach Uhrzeit</h2>
     <p class="erk">Anteil pünktlicher Abfahrten je Stunde der Soll-Abfahrt.</p>
     <div class="diagramm"><canvas id="c-stunde" role="img" aria-label="Pünktlichkeit nach Uhrzeit"></canvas></div>
   </section>
 
+  <details class="mehr"><summary>Mehr Auswertungen: Stationen, Abschnitte, Anschlüsse, Datenqualität</summary>
   <section class="karte">
     <h2>Pünktlichkeit je Station</h2>
     <p class="erk">In Streckenreihenfolge von Wedel bis Poppenbüttel und Flughafen. Startbahnhöfe sind ausgeklammert, weil dort vor der Abfahrt nie eine Verspätung gemeldet wird.</p>
@@ -142,6 +157,8 @@
     <p class="erk">Anteil der S1-Abfahrten, für die die Schnittstelle keinen Verspätungswert geliefert hat. Stunden mit mehr als <span id="dl-grenze"></span> ohne Wert werden aus allen Statistiken herausgenommen, damit fehlende Werte das Ergebnis nicht verzerren. Ebenso Stunden mit geplanten Bauarbeiten und Ersatzverkehr (laut hvv-Meldung): Dann fährt die S1 nur auf Teilstrecken, das ist nicht mit dem Regelbetrieb vergleichbar.</p>
     <div style="overflow-x:auto"><table id="t-datenlage"></table></div>
   </section>
+
+  </details>
 
   <footer>
     <p id="stand"></p>
@@ -351,7 +368,7 @@ function datenlage() {
 fetch("daten/kennzahlen.json", { cache: "no-store" }).then((r) => r.json()).then((daten) => {
   D = daten;
   const m = D.meta, fmtD = (d) => d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4);
-  $("banner").innerHTML = `<b>Probebetrieb:</b> Messung seit ${fmtD(m.erster_tag)}, bisher ${m.tage} Tag${m.tage === 1 ? "" : "e"} und ${fmtZ(m.abfahrten)} Abfahrten. Die Zahlen sind noch nicht belastbar und ändern sich mit jedem Tag. Bitte nicht zitieren.` +
+  $("banner").innerHTML = `Messung seit ${fmtD(m.erster_tag)} · ${m.tage} Tage · ${fmtZ(m.abfahrten)} Abfahrten.` +
     (D.datenlage && D.datenlage.stunden_ausgeschlossen ? ` ${D.datenlage.stunden_ausgeschlossen} von ${D.datenlage.stunden_gesamt} Stunden sind als Sonderlage nicht eingerechnet` + (D.datenlage.stunden_bauarbeiten != null ? ` (${D.datenlage.stunden_luecken} wegen unvollständiger Echtzeitdaten, ${D.datenlage.stunden_bauarbeiten} wegen Bauarbeiten mit Ersatzverkehr)` : "") + `, siehe Datenqualität.` : "");
   $("stand").textContent = `Stand: ${new Date(m.erzeugt_utc).toLocaleString("de-DE")} · Daten bis ${fmtD(m.letzter_tag)}`;
   qualitaet();
@@ -360,6 +377,34 @@ fetch("daten/kennzahlen.json", { cache: "no-store" }).then((r) => r.json()).then
   ["schwelle", "ausfaelle", "luecken", "zeitraum", "tageszeit", "richtung", "umstieg-min"].forEach((id) => $(id).addEventListener("input", zeichnen));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", zeichnen);
 }).catch(() => { $("banner").textContent = "Die Daten konnten nicht geladen werden."; });
+
+// Bildfahrplan: typischer Zug je Abfahrtsstunde ab Rissen (Mittelwert über alle Werktage, keine Einzelfahrten)
+fetch("bildfahrplan.json", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((b) => {
+  if (!b || !b.linien || !b.linien.length) return;
+  const wahl = new Set([8, 12, 18].filter((h) => b.linien.some((l) => l.stunde === h)));
+  const ende = b.plan_min[b.plan_min.length - 1];
+  function malen() {
+    const linien = b.linien.filter((l) => wahl.has(l.stunde)).map((l) => {
+      const ist = l.v.map((v, i) => v == null ? null : [i, b.plan_min[i] + v]).filter(Boolean);
+      const v = l.v[l.v.length - 1] ?? 0;
+      return { ist, farbe: BF_FARBE(v), stunde: l.stunde, v, text: `${l.stunde} Uhr: in Ohlsdorf im Schnitt ${v.toLocaleString("de-DE")} min später` };
+    });
+    $("bf-legende").innerHTML = `<span><i style="background:var(--gedaempft)"></i>Plan</span>` + linien.map((l) =>
+      `<span><i style="background:${l.farbe}"></i>${l.stunde} Uhr: +${l.v.toLocaleString("de-DE", { maximumFractionDigits: 1 })} min in Ohlsdorf</span>`).join("");
+    linien.unshift({ ist: b.plan_min.map((m, i) => [i, m]), farbe: "var(--gedaempft)" });
+    const ticks = []; for (let m = 0; m <= ende + 10; m += 10) ticks.push([m, m + " min"]);
+    $("bf").innerHTML = bildfahrplanSvg({ stationen: b.stationen, linien, x0: 0, x1: Math.ceil((ende + 12) / 10) * 10, ticks, titel: "Typischer Zug je Abfahrtsstunde" });
+  }
+  $("bf-stunden").innerHTML = b.linien.map((l) => `<button type="button" data-h="${l.stunde}" aria-pressed="${wahl.has(l.stunde)}">${l.stunde} Uhr</button>`).join("");
+  $("bf-stunden").addEventListener("click", (e) => {
+    const h = +e.target.dataset.h; if (!h) return;
+    wahl.has(h) ? wahl.delete(h) : wahl.add(h);
+    e.target.setAttribute("aria-pressed", wahl.has(h)); malen();
+  });
+  $("bf-erk").textContent = `Richtung Osten, Rissen → Ohlsdorf. Je Abfahrtsstunde der Durchschnitt aller Werktage (${b.tage} Tage), Zeit seit Abfahrt in Rissen.`;
+  $("bf-karte").hidden = false;
+  malen();
+});
 </script>
 </body>
 </html>

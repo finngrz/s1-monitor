@@ -6,30 +6,41 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
 <title>S1 live</title>
+<link rel="stylesheet" href="stil.css">
+<script src="bildfahrplan.js"></script>
 <style>
-  :root {
-    --bg: #f9f9f7; --flaeche: #fcfcfb; --rand: #e4e3df; --text: #0b0b0b; --leise: #52514e;
-    --s1: #2a78d6; --gruen: #1f8a4c; --gelb: #b77900; --rot: #c8382b; --grau: #8a8984;
-    --gruen-bg: #e6f4ec; --gelb-bg: #fff4dd; --rot-bg: #fbe9e7;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0d0d0d; --flaeche: #1a1a19; --rand: #383835; --text: #f0efec; --leise: #c3c2b7;
-      --s1: #3987e5; --gruen: #3fb873; --gelb: #e0a526; --rot: #ef6a5c; --grau: #8f8e88;
-      --gruen-bg: #14271c; --gelb-bg: #2b2414; --rot-bg: #321a17;
-    }
-  }
+  :root { --bg: var(--grund); --flaeche: var(--karte); --rand: var(--linie); --text: var(--tinte); --leise: var(--gedaempft);
+           --s1: var(--akzent); --gruen: var(--ok); --gelb: var(--mittel); --rot: var(--schlecht); --grau: #8a8984;
+           --gruen-bg: var(--ok-bg); --gelb-bg: var(--mittel-bg); --rot-bg: var(--schlecht-bg); }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 560px; margin: 0 auto; padding: 12px 16px 32px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.45; }
+  main { max-width: 620px; margin: 0 auto; padding: 12px 16px 32px; }
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 10px; }
   h1 { font-size: 22px; margin: 0; }
   h2 { font-size: 16px; margin: 0 0 6px; }
   .leise { color: var(--leise); font-size: 13px; }
   button, input { font: inherit; }
   button { border: 1px solid var(--rand); background: var(--flaeche); color: var(--text); border-radius: 8px; padding: 6px 12px; }
-  .karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; margin: 10px 0; }
+  /* Abfahrten als Karten */
+  @media (min-width: 980px) {
+    main { max-width: 1060px; }
+    #inhalt:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 20px; align-items: start; }
+    #inhalt > * { grid-column: 1; }
+    #inhalt > #lage { grid-column: 2; grid-row: 1 / span 8; grid-template-columns: 1fr; margin-top: 10px; position: sticky; top: 12px; }
+  }
+  .fahrten { display: grid; gap: 10px; margin-top: 8px; }
+  .fahrt { border: 1px solid var(--rand); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; background: var(--flaeche); }
+  .fahrt .oben { display: flex; align-items: baseline; gap: 10px; }
+  .fahrt .zeit { font-family: "Space Grotesk", Inter, sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .fahrt .erw { font-size: 15px; font-weight: 700; }
+  .e-gruen { color: var(--gruen); } .e-gelb { color: var(--gelb); } .e-rot, .e-ausfall { color: var(--rot); }
+  .fahrt .an { margin-left: auto; text-align: right; }
+  .punkte { display: flex; gap: 3px; flex-wrap: wrap; }
+  .punkte span { width: 10px; height: 10px; border-radius: 50%; }
+  .d-gruen { background: var(--punkt-ok); } .d-gelb { background: var(--punkt-mittel); } .d-rot { background: var(--punkt-schlecht); }
+  .fahrt .unter { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--leise); font-size: 13px; }
+  .fahrt .umstieg .chip-status { display: flex; justify-content: space-between; margin: 6px 0 0; padding: 7px 10px; border-radius: 10px; font-size: 13px; }
   .lage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .lage .karte { margin: 0; }
   .lage .wert { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -103,10 +114,11 @@
   <button class="zu" id="info-zu">Schließen</button>
 </dialog>
 <main>
-  <header>
-    <h1><span class="nur-privat">S1 live</span><span class="nur-oeffentlich">S1 Prognose Hamburg</span></h1>
-    <span class="leise"><span id="stand"></span><button class="i" data-info="stand" aria-label="Erklärung: Stand">i</button></span>
+  <header class="kopf">
+    <a class="marke" href="./">S1-Monitor</a>
+    <nav class="navi" aria-label="Bereiche"><a href="#" aria-current="page" id="nav-prognose">Prognose</a><a href="./">Statistik</a><a href="versicherung.html">Versicherung</a></nav>
   </header>
+  <p class="leise" style="margin:-6px 0 8px"><span class="nur-privat">Privat · </span><span id="stand"></span><button class="i" data-info="stand" aria-label="Erklärung: Stand">i</button></p>
 
   <section class="karte" id="anmelden" hidden>
     <h2>Passwort</h2>
@@ -121,8 +133,7 @@
   <p class="fehler" id="fehler" hidden></p>
 
   <div id="inhalt" hidden>
-    <p class="hinweis-oeff nur-oeffentlich">Privates, nicht-kommerzielles Projekt – kein Angebot des hvv. Die Zahlen sind
-      eigene Prognosen aus gesammelten Echtzeitdaten. Maßgeblich bleiben die hvv-App und die Anzeigen am Bahnsteig; dort stehen auch Ausfälle und Störungsmeldungen.</p>
+    <p class="hinweis-oeff nur-oeffentlich">Eigene Prognose, kein Angebot des hvv. Maßgeblich sind hvv-App und Bahnsteig, dort auch Ausfälle.</p>
     <section class="karte" id="wahl-karte">
       <div class="wahl">
         <label>Von<select id="von" aria-label="Startstation"></select></label>
@@ -134,6 +145,11 @@
     <div class="lage" id="lage"></div>
     <div id="meldungen"></div>
     <div id="ansichten"></div>
+    <section class="karte nur-privat" id="bf-karte" hidden>
+      <h2>Bildfahrplan · <span id="bf-datum"></span></h2>
+      <p class="leise" style="margin:0 0 6px">Echte Züge Richtung Osten, 16–18 Uhr ab Rissen · gestrichelt der Plan · nur privat</p>
+      <div style="overflow-x:auto"><div style="min-width:620px" id="bf"></div></div>
+    </section>
     <footer class="leise">
       <p class="nur-privat"><b>App</b>: was die hvv-Schnittstelle gerade anzeigt („–“: noch keine Echtzeitangabe). <b>Erwartet</b>: was in vergleichbaren Lagen tatsächlich
         passiert ist (Mittelwert, darunter die übliche Spanne). Grundlage: <span id="basis"></span>.<button class="i" data-info="grundlage" aria-label="Erklärung: Grundlage">i</button></p>
@@ -200,19 +216,32 @@ async function holen() {
 }
 
 const minuten = (x) => (x > 0 ? "+" : "") + x;
-const LAGE_NAME = { west: "Richtung Innenstadt", ost: "Richtung Poppenbüttel / Flughafen" };
+const LAGE_NAME = { west: "Richtung Innenstadt", ost: "Richtung Ohlsdorf" };
 function lageStufe(m) { return m == null ? "grau" : m < 1 ? "gruen" : m < 3 ? "gelb" : "rot"; }
 function lageText(m) { return m == null ? "zu wenig Daten" : m < 1 ? "ruhig" : m < 3 ? "leicht verspätet" : m < 6 ? "gestört" : "stark gestört"; }
 
 function zeigen(d) {
   letzterStand = d;
+  const bf = d.bildfahrplan;
+  $("bf-karte").hidden = OEFFENTLICH || !bf || !bf.zuege || !bf.zuege.length;
+  if (!$("bf-karte").hidden) {
+    const min = Math.min(...bf.zuege.map((z) => z[0][1])), max = Math.max(...bf.zuege.map((z) => z[z.length - 1][1] + (z[z.length - 1][2] || 0)));
+    const hm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(Math.round(m % 60)).padStart(2, "0");
+    const x0 = Math.floor(min / 15) * 15, x1 = Math.ceil((max + 2) / 15) * 15;
+    const ticks = []; for (let m = x0; m <= x1; m += 30) ticks.push([m, hm(m)]);
+    $("bf-datum").textContent = new Date(bf.datum + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
+    $("bf").innerHTML = bildfahrplanSvg({ stationen: bf.stationen, x0, x1, ticks, titel: "Bildfahrplan echter Züge",
+      linien: bf.zuege.map((z) => {
+        const ist = z.filter((p) => p[2] != null), v = ist.length ? ist[ist.length - 1][2] : 0;
+        return { plan: z.map((p) => [p[0], p[1]]), ist: ist.map((p) => [p[0], p[1] + p[2]]), farbe: BF_FARBE(v), text: `ab ${hm(z[0][1])}: +${v} min in ${bf.stationen[ist[ist.length - 1][0]]}` };
+      }) });
+  }
   $("lage").innerHTML = ["west", "ost"].map((g) => {
     const l = d.lage[g] || {}, m = l.mittel_min;
     const zahl = (x) => x.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const tend = l.tendenz === "steigend" ? "wird schlechter" : l.tendenz === "fallend" ? "bessert sich" : l.tendenz === "gleich" ? "unverändert" : "";
-    const vorher = l.vor_10_min != null && tend ? `<div class="leise" style="margin-top:4px">${tend} (vor 10&nbsp;Min.: ${zahl(l.vor_10_min)}&nbsp;min)</div>` : "";
+    const vorher = l.vor_10_min != null && tend ? `<div class="leise" style="margin-top:4px">${tend}</div>` : "";
     return `<div class="karte"><div class="leise">${LAGE_NAME[g]}<button class="i" data-info="lage-${g}" aria-label="Erklärung: Lage der Linie">i</button></div>
-      <div class="leise" style="margin-top:6px">Ø Verspätung, letzte 20&nbsp;Min.</div>
       <div class="wert">${m == null ? "–" : zahl(m) + "&nbsp;min"}</div>
       <span class="zustand z-${lageStufe(m)}">${lageText(m)}</span>${vorher}</div>`;
   }).join("");
@@ -343,6 +372,22 @@ function ueberK(ueber, k) {
   return !ueber || i < 0 ? null : ueber[i] / 1000;
 }
 
+// 20 Punkte, je 5 % Wahrscheinlichkeit (Quantil-Punktdiagramm), Farbe nach Minuten der Verspätung
+function punkteHtml(ueber) {
+  const p = verteilung(ueber);
+  if (!p) return "";
+  const cdf = []; p.reduce((s, x, i) => (cdf[i] = s + x), 0);
+  const farben = [];
+  let n3 = 0;
+  for (let k = 0; k < 20; k++) {
+    const q = (k + 0.5) / 20;
+    let m = cdf.findIndex((c) => c >= q); if (m < 0) m = cdf.length - 1;
+    if (m < 3) n3++;
+    farben.push(m < 3 ? "gruen" : m < 6 ? "gelb" : "rot");
+  }
+  return `<div class="punkte" role="img" aria-label="${n3} von 20 unter 3 Minuten">${farben.map((f) => `<span class="d-${f}"></span>`).join("")}</div>`;
+}
+
 // ---------------------------------------------------------------- Umstieg in Ohlsdorf (seit 13.12.2026)
 // Zwischen Ohlsdorf und Poppenbüttel pendelt ein eigener Zug. Wer vom Poppenbüttel-Ast in die Stadt oder
 // zum Flughafen will (oder umgekehrt), steigt in Ohlsdorf um.
@@ -445,15 +490,20 @@ function strecke(d) {
       umText = `<div class="umstieg">↳ Umstieg Ohlsdorf: an ≈ ${hhmm(new Date(plusMin(v.an1.plan.getTime(), v.an1.erw)))}, ${v.offen ? "Anschluss liegt noch außerhalb der Live-Daten (über 60 min)" : "kein passender Anschluss in den Live-Daten"}${ib("umstieg", "Umstieg")}</div>`;
     }
     const tipp = (ampel === "rot" ? `<div class="tipp">Alternative prüfen<button class="i" data-info="alternative" aria-label="Erklärung: Alternative prüfen">i</button></div>` : "");
-    return `<tr class="${umText ? "mit-umstieg" : ""}"><td class="zeit">${o.soll}</td><td class="app">${app}</td>
-      <td><span class="punkt p-${ampel}" aria-hidden="true"></span>${erw}${tipp}</td><td class="an">${anText}</td></tr>`
-      + (umText ? `<tr class="umstieg-zeile"><td colspan="4">${umText}</td></tr>` : "");
-  }).join("") : `<tr><td colspan="4" class="leise">${keineZuege(d, pfad(wahl[0], wahl[1]))}</td></tr>`;
+    const dots = punkteHtml(o.ueber);
+    const erwText = o.ausfall ? "fällt aus" : minuten(o.erwartet_min) + " min";
+    return `<article class="fahrt"><div class="oben"><span class="zeit">${o.soll}</span><span class="erw e-${ampel}">${erwText}</span>`
+      + (o.ausfall ? "" : `<button class="i" data-abf="r-${xi}" aria-label="Grundlage dieser Erwartung">i</button>`)
+      + `<span class="an">${anText}</span></div>${dots}`
+      + `<div class="unter"><span class="app">App ${app}</span>${!o.ausfall && o.von_min != null && o.bis_min > o.von_min ? `<span>meist ${o.von_min}–${o.bis_min} min</span>` : ""}${!o.ausfall && o.erwartet_min > 0 ? `<span>ab ≈ ${abEtwa}</span>` : ""}</div>`
+      + `${umText}${tipp}</article>`;
+  }).join("") : `<p class="leise">${keineZuege(d, pfad(wahl[0], wahl[1]))}</p>`;
   const start = opts.some((v) => v.x[11]) || ["Poppenbüttel", "Wedel", "Hamburg Airport (Flughafen)"].includes(wahl[0]);
   const einstellung = umstieg ? `<p class="leise umstieg-einstellung">Seit 13.12. mit Umstieg in Ohlsdorf. Mindest-Umstiegszeit:
       <select id="umstiegszeit" aria-label="Mindest-Umstiegszeit in Ohlsdorf">${[1, 2, 3, 4, 5, 6].map((m) => `<option value="${m}"${m === umstiegMin ? " selected" : ""}>${m} min</option>`).join("")}</select>${ib("umstieg", "Umstieg")}</p>` : "";
   $("ansichten").innerHTML = `<section class="karte"><h2>${wahl[0]} → ${wahl[1]}${start ? ib("startbahnhof", "Startbahnhof") : ""}</h2>${einstellung}
-    <table><thead><tr><th>Ab${ib("plan", "Ab")}</th><th class="app">App${ib("app", "App")}</th><th>Verspätung${ib("erwartet", "Erwartete Verspätung")}</th><th>Ankunft${ib("ankunft", "Ankunft")}</th></tr></thead><tbody>${zeilen}</tbody></table></section>`;
+    <p class="leise" style="margin:0">Punkte: je 5 % Wahrscheinlichkeit · <span class="e-gruen">●</span> unter 3 min <span class="e-gelb">●</span> 3–5 <span class="e-rot">●</span> 6+${ib("erwartet", "Erwartete Verspätung")}</p>
+    <div class="fahrten">${zeilen}</div></section>`;
   const sel = $("umstiegszeit");
   if (sel) sel.addEventListener("change", () => { umstiegMin = +sel.value; schreiben(UMSTIEG_SPEICHER, umstiegMin); zeigen(letzterStand); });
 }

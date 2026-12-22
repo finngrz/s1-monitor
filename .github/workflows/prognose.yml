@@ -86,7 +86,8 @@ jobs:
           R="${{ vars.DATEN_REPO }}"
           gh release view prognose-modell -R "$R" > /dev/null 2>&1 || \
             gh release create prognose-modell -R "$R" --title "Prognosemodell (täglich ersetzt)" --notes "Wird vom Workflow prognose.yml täglich überschrieben."
-          gh release upload prognose-modell modell_neu/prognose_modell.json.gz -R "$R" --clobber
+          python auswertung/bildfahrplan.py --endstand daten/endstand --privat modell_neu/bildfahrplan_privat.json
+          gh release upload prognose-modell modell_neu/prognose_modell.json.gz modell_neu/bildfahrplan_privat.json -R "$R" --clobber
 
       - name: Speichern
         run: |

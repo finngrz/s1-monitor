@@ -1,0 +1,32 @@
+/* Gemeinsamer Stil aller Seiten (Transit-Stil). Schriften liegen selbst gehostet unter schriften/
+   (SIL Open Font License), damit beim Aufruf keine Verbindung zu Google entsteht. */
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("schriften/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("schriften/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("schriften/inter-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 600; font-display: swap; src: url("schriften/space-grotesk-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 700; font-display: swap; src: url("schriften/space-grotesk-latin-700-normal.woff2") format("woff2"); }
+
+:root {
+  --grund: #F6F5F1; --karte: #FFFFFF; --tinte: #111827; --gedaempft: #5B6270; --linie: #E3E1DA;
+  --ok: #15803D; --mittel: #B45309; --schlecht: #B91C1C; --akzent: #1D4ED8;
+  --ok-bg: #E8F3EC; --mittel-bg: #FDF2E3; --schlecht-bg: #FBEAEA;
+  --punkt-ok: #15803D; --punkt-mittel: #D97706; --punkt-schlecht: #B91C1C;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #0E0F11; --karte: #181A1E; --tinte: #F3F4F6; --gedaempft: #A8AEB8; --linie: #2C2F35;
+    --ok: #4ADE80; --mittel: #FBBF24; --schlecht: #F87171; --akzent: #7AA2F7;
+    --ok-bg: #12261A; --mittel-bg: #2A2112; --schlecht-bg: #2C1515;
+    --punkt-ok: #22A55A; --punkt-mittel: #E59A1E; --punkt-schlecht: #E5484D;
+  }
+}
+body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1, h2, .gross { font-family: "Space Grotesk", Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+
+/* Kopfzeile mit Navigation */
+.kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 6px 0 14px; }
+.marke { font-family: "Space Grotesk", Inter, sans-serif; font-weight: 700; font-size: 21px; letter-spacing: -0.02em; color: var(--tinte); text-decoration: none; }
+.navi { display: flex; gap: 6px; flex-wrap: wrap; }
+.navi a { text-decoration: none; font-size: 14px; padding: 7px 13px; border-radius: 999px; color: var(--tinte); border: 1px solid var(--linie); background: var(--karte); }
+.navi a[aria-current="page"] { background: var(--tinte); color: var(--grund); border-color: var(--tinte); font-weight: 600; }
+.navi a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
