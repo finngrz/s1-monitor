@@ -1,9 +1,9 @@
 {
- "erzeugt_utc": "2026-12-23T06:53:52+00:00",
- "tage": 44,
+ "erzeugt_utc": "2026-12-24T04:55:52+00:00",
+ "tage": 45,
  "erster_tag": "2026-11-02",
- "letzter_tag": "2026-12-22",
- "abfahrten": 332539,
+ "letzter_tag": "2026-12-23",
+ "abfahrten": 340298,
  "regeln": {
   "vorlaeufe_min": [
    0,
@@ -30,324 +30,324 @@
   "min_faelle": 30
  },
  "guete": {
-  "lern_tage": 42,
+  "lern_tage": 43,
   "pruef_tage": 2,
   "je_vorlauf": [
    {
     "vorlauf": 0,
-    "n": 14079,
-    "abw_app_min": 1.21,
-    "abw_prognose_min": 1.29,
+    "n": 14098,
+    "abw_app_min": 1.52,
+    "abw_prognose_min": 1.46,
     "warnung_app": {
-     "erkannt": 0.407,
-     "berechtigt": 0.943
+     "erkannt": 0.425,
+     "berechtigt": 0.97
     },
     "warnung_prognose": {
-     "erkannt": 0.628,
+     "erkannt": 0.655,
      "berechtigt": 0.685
     }
    },
    {
     "vorlauf": 5,
-    "n": 14079,
-    "abw_app_min": 1.47,
-    "abw_prognose_min": 1.45,
+    "n": 14098,
+    "abw_app_min": 1.86,
+    "abw_prognose_min": 1.65,
     "warnung_app": {
-     "erkannt": 0.244,
-     "berechtigt": 0.955
+     "erkannt": 0.248,
+     "berechtigt": 0.98
     },
     "warnung_prognose": {
-     "erkannt": 0.667,
-     "berechtigt": 0.411
+     "erkannt": 0.699,
+     "berechtigt": 0.435
     }
    },
    {
     "vorlauf": 10,
-    "n": 14079,
-    "abw_app_min": 1.59,
-    "abw_prognose_min": 1.58,
+    "n": 14098,
+    "abw_app_min": 2.05,
+    "abw_prognose_min": 1.83,
     "warnung_app": {
      "erkannt": 0.135,
-     "berechtigt": 0.962
+     "berechtigt": 0.978
     },
     "warnung_prognose": {
-     "erkannt": 0.593,
-     "berechtigt": 0.439
+     "erkannt": 0.609,
+     "berechtigt": 0.459
     }
    },
    {
     "vorlauf": 15,
-    "n": 14079,
-    "abw_app_min": 1.66,
-    "abw_prognose_min": 1.7,
+    "n": 14098,
+    "abw_app_min": 2.15,
+    "abw_prognose_min": 1.94,
     "warnung_app": {
      "erkannt": 0.077,
-     "berechtigt": 0.971
+     "berechtigt": 0.981
     },
     "warnung_prognose": {
-     "erkannt": 0.523,
-     "berechtigt": 0.451
+     "erkannt": 0.538,
+     "berechtigt": 0.473
     }
    },
    {
     "vorlauf": 20,
-    "n": 14079,
-    "abw_app_min": 1.7,
-    "abw_prognose_min": 1.78,
+    "n": 14098,
+    "abw_app_min": 2.21,
+    "abw_prognose_min": 2.04,
     "warnung_app": {
-     "erkannt": 0.03,
-     "berechtigt": 0.975
+     "erkannt": 0.035,
+     "berechtigt": 0.986
     },
     "warnung_prognose": {
-     "erkannt": 0.474,
-     "berechtigt": 0.445
+     "erkannt": 0.491,
+     "berechtigt": 0.47
     }
    },
    {
     "vorlauf": 30,
-    "n": 14079,
-    "abw_app_min": 1.73,
-    "abw_prognose_min": 1.9,
+    "n": 14098,
+    "abw_app_min": 2.26,
+    "abw_prognose_min": 2.18,
     "warnung_app": {
-     "erkannt": 0.005,
+     "erkannt": 0.007,
      "berechtigt": 1.0
     },
     "warnung_prognose": {
-     "erkannt": 0.42,
-     "berechtigt": 0.412
+     "erkannt": 0.41,
+     "berechtigt": 0.423
     }
    }
   ]
  },
  "bewertung": {
   "tage": 7,
-  "von": "2026-12-16",
-  "bis": "2026-12-22",
-  "abfahrten": 48686,
-  "abw_app": 1.595,
-  "abw_prognose": 1.581,
-  "bias_app": 1.801,
-  "bias_prognose": -0.47,
-  "treffer2_app": 0.769,
-  "treffer2_prognose": 0.694,
-  "in_spanne": 0.854,
-  "warn_app_erkannt": 0.084,
-  "warn_prognose_erkannt": 0.252,
-  "warn_prognose_berechtigt": 0.638,
-  "modell_tage": 2,
-  "abw_modell": 1.205,
-  "treffer2_modell": 0.865,
-  "in_spanne_modell": 0.953,
-  "warn_modell_erkannt": 0.196,
-  "warn_modell_berechtigt": 0.867,
-  "brier5_modell": 0.058,
+  "von": "2026-12-17",
+  "bis": "2026-12-23",
+  "abfahrten": 48564,
+  "abw_app": 1.716,
+  "abw_prognose": 1.631,
+  "bias_app": 1.849,
+  "bias_prognose": -0.449,
+  "treffer2_app": 0.763,
+  "treffer2_prognose": 0.693,
+  "in_spanne": 0.855,
+  "warn_app_erkannt": 0.095,
+  "warn_prognose_erkannt": 0.284,
+  "warn_prognose_berechtigt": 0.658,
+  "modell_tage": 3,
+  "abw_modell": 1.237,
+  "treffer2_modell": 0.855,
+  "in_spanne_modell": 0.946,
+  "warn_modell_erkannt": 0.222,
+  "warn_modell_berechtigt": 0.869,
+  "brier5_modell": 0.064,
   "quoten": [
    {
     "min": 3,
-    "n": 229,
+    "n": 604,
     "vorhergesagt": 0.018,
-    "eingetreten": 0.0
+    "eingetreten": 0.022
    },
    {
     "min": 3,
-    "n": 6909,
+    "n": 10369,
     "vorhergesagt": 0.036,
+    "eingetreten": 0.019
+   },
+   {
+    "min": 3,
+    "n": 20310,
+    "vorhergesagt": 0.076,
+    "eingetreten": 0.059
+   },
+   {
+    "min": 3,
+    "n": 3773,
+    "vorhergesagt": 0.8,
+    "eingetreten": 0.787
+   },
+   {
+    "min": 3,
+    "n": 4307,
+    "vorhergesagt": 0.981,
+    "eingetreten": 0.978
+   },
+   {
+    "min": 3,
+    "n": 37717,
+    "vorhergesagt": 0.146,
+    "eingetreten": 0.104
+   },
+   {
+    "min": 3,
+    "n": 22562,
+    "vorhergesagt": 0.247,
+    "eingetreten": 0.173
+   },
+   {
+    "min": 3,
+    "n": 9911,
+    "vorhergesagt": 0.58,
+    "eingetreten": 0.561
+   },
+   {
+    "min": 3,
+    "n": 27373,
+    "vorhergesagt": 0.389,
+    "eingetreten": 0.346
+   },
+   {
+    "min": 5,
+    "n": 20549,
+    "vorhergesagt": 0.013,
+    "eingetreten": 0.016
+   },
+   {
+    "min": 5,
+    "n": 1571,
+    "vorhergesagt": 0.799,
+    "eingetreten": 0.849
+   },
+   {
+    "min": 5,
+    "n": 37851,
+    "vorhergesagt": 0.034,
+    "eingetreten": 0.03
+   },
+   {
+    "min": 5,
+    "n": 1572,
+    "vorhergesagt": 0.981,
+    "eingetreten": 0.992
+   },
+   {
+    "min": 5,
+    "n": 2891,
+    "vorhergesagt": 0.587,
+    "eingetreten": 0.562
+   },
+   {
+    "min": 5,
+    "n": 8547,
+    "vorhergesagt": 0.244,
+    "eingetreten": 0.199
+   },
+   {
+    "min": 5,
+    "n": 32463,
+    "vorhergesagt": 0.072,
+    "eingetreten": 0.038
+   },
+   {
+    "min": 5,
+    "n": 7155,
+    "vorhergesagt": 0.386,
+    "eingetreten": 0.39
+   },
+   {
+    "min": 5,
+    "n": 24327,
+    "vorhergesagt": 0.139,
+    "eingetreten": 0.084
+   },
+   {
+    "min": 10,
+    "n": 251,
+    "vorhergesagt": 0.953,
+    "eingetreten": 0.916
+   },
+   {
+    "min": 10,
+    "n": 559,
+    "vorhergesagt": 0.592,
+    "eingetreten": 0.657
+   },
+   {
+    "min": 10,
+    "n": 478,
+    "vorhergesagt": 0.805,
+    "eingetreten": 0.799
+   },
+   {
+    "min": 10,
+    "n": 1840,
+    "vorhergesagt": 0.245,
+    "eingetreten": 0.16
+   },
+   {
+    "min": 10,
+    "n": 1250,
+    "vorhergesagt": 0.381,
+    "eingetreten": 0.375
+   },
+   {
+    "min": 10,
+    "n": 95706,
+    "vorhergesagt": 0.007,
     "eingetreten": 0.009
    },
    {
-    "min": 3,
-    "n": 13611,
-    "vorhergesagt": 0.076,
-    "eingetreten": 0.05
-   },
-   {
-    "min": 3,
-    "n": 1980,
-    "vorhergesagt": 0.799,
-    "eingetreten": 0.73
-   },
-   {
-    "min": 3,
-    "n": 2463,
-    "vorhergesagt": 0.981,
-    "eingetreten": 0.974
-   },
-   {
-    "min": 3,
-    "n": 6097,
-    "vorhergesagt": 0.578,
-    "eingetreten": 0.519
-   },
-   {
-    "min": 3,
-    "n": 15026,
-    "vorhergesagt": 0.246,
-    "eingetreten": 0.156
-   },
-   {
-    "min": 3,
-    "n": 26386,
-    "vorhergesagt": 0.145,
-    "eingetreten": 0.091
-   },
-   {
-    "min": 3,
-    "n": 17671,
-    "vorhergesagt": 0.387,
-    "eingetreten": 0.328
-   },
-   {
-    "min": 5,
-    "n": 13991,
-    "vorhergesagt": 0.013,
-    "eingetreten": 0.008
-   },
-   {
-    "min": 5,
-    "n": 854,
-    "vorhergesagt": 0.802,
-    "eingetreten": 0.804
-   },
-   {
-    "min": 5,
-    "n": 884,
-    "vorhergesagt": 0.981,
-    "eingetreten": 0.986
-   },
-   {
-    "min": 5,
-    "n": 26041,
-    "vorhergesagt": 0.034,
-    "eingetreten": 0.024
-   },
-   {
-    "min": 5,
-    "n": 1660,
-    "vorhergesagt": 0.584,
-    "eingetreten": 0.553
-   },
-   {
-    "min": 5,
-    "n": 5670,
-    "vorhergesagt": 0.243,
-    "eingetreten": 0.187
-   },
-   {
-    "min": 5,
-    "n": 21112,
-    "vorhergesagt": 0.072,
-    "eingetreten": 0.035
-   },
-   {
-    "min": 5,
-    "n": 4213,
-    "vorhergesagt": 0.385,
-    "eingetreten": 0.38
-   },
-   {
-    "min": 5,
-    "n": 15947,
-    "vorhergesagt": 0.14,
-    "eingetreten": 0.086
+    "min": 10,
+    "n": 9550,
+    "vorhergesagt": 0.07,
+    "eingetreten": 0.062
    },
    {
     "min": 10,
-    "n": 225,
-    "vorhergesagt": 0.592,
-    "eingetreten": 0.618
-   },
-   {
-    "min": 10,
-    "n": 169,
-    "vorhergesagt": 0.951,
-    "eingetreten": 0.882
-   },
-   {
-    "min": 10,
-    "n": 234,
-    "vorhergesagt": 0.816,
-    "eingetreten": 0.744
-   },
-   {
-    "min": 10,
-    "n": 554,
-    "vorhergesagt": 0.377,
-    "eingetreten": 0.412
-   },
-   {
-    "min": 10,
-    "n": 1089,
-    "vorhergesagt": 0.245,
-    "eingetreten": 0.185
-   },
-   {
-    "min": 10,
-    "n": 63578,
-    "vorhergesagt": 0.006,
-    "eingetreten": 0.007
-   },
-   {
-    "min": 10,
-    "n": 6140,
-    "vorhergesagt": 0.069,
-    "eingetreten": 0.058
-   },
-   {
-    "min": 10,
-    "n": 3190,
+    "n": 5014,
     "vorhergesagt": 0.138,
-    "eingetreten": 0.11
+    "eingetreten": 0.098
    },
    {
     "min": 10,
-    "n": 15193,
+    "n": 22278,
     "vorhergesagt": 0.032,
-    "eingetreten": 0.02
+    "eingetreten": 0.024
    }
   ]
  },
  "zellen": {
   "start|0|0|*": {
-   "n": 13130,
+   "n": 13578,
    "erwartet": 1.7,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.102
+   "anteil_ab5": 0.1
   },
   "start|0|0|1-3": {
-   "n": 6922,
+   "n": 7177,
    "erwartet": 1.5,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.076
+   "anteil_ab5": 0.074
   },
   "start|0|0|3-6": {
-   "n": 2590,
-   "erwartet": 3.1,
+   "n": 2627,
+   "erwartet": 3.0,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.239
+   "anteil_ab5": 0.238
   },
   "start|0|0|<1": {
-   "n": 3164,
+   "n": 3311,
    "erwartet": 0.9,
    "von": 0.0,
    "bis": 1.0,
    "anteil_ab5": 0.023
   },
   "start|0|0|>6": {
-   "n": 418,
-   "erwartet": 3.6,
+   "n": 426,
+   "erwartet": 3.5,
    "von": 0.0,
    "bis": 7.0,
-   "anteil_ab5": 0.297
+   "anteil_ab5": 0.293
   },
   "start|0|1-2|1-3": {
-   "n": 209,
+   "n": 228,
    "erwartet": 0.7,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.038
+   "anteil_ab5": 0.039
   },
   "start|0|1-2|3-6": {
    "n": 14,
@@ -357,18 +357,18 @@
    "anteil_ab5": 0.143
   },
   "start|0|1-2|<1": {
-   "n": 149,
-   "erwartet": 0.5,
+   "n": 166,
+   "erwartet": 0.6,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.007
+   "anteil_ab5": 0.012
   },
   "start|0|3-4|1-3": {
-   "n": 107,
+   "n": 122,
    "erwartet": 0.5,
    "von": 0.0,
    "bis": 0.0,
-   "anteil_ab5": 0.037
+   "anteil_ab5": 0.033
   },
   "start|0|3-4|3-6": {
    "n": 5,
@@ -378,8 +378,8 @@
    "anteil_ab5": 0.0
   },
   "start|0|3-4|<1": {
-   "n": 25,
-   "erwartet": 0.2,
+   "n": 26,
+   "erwartet": 0.3,
    "von": 0.0,
    "bis": 1.0,
    "anteil_ab5": 0.0
@@ -399,17 +399,17 @@
    "anteil_ab5": 0.0
   },
   "start|0|5-7|<1": {
-   "n": 9,
-   "erwartet": 2.9,
+   "n": 11,
+   "erwartet": 2.5,
    "von": 0.0,
-   "bis": 0.4,
-   "anteil_ab5": 0.111
+   "bis": 1.0,
+   "anteil_ab5": 0.091
   },
   "start|0|>7|1-3": {
-   "n": 9,
+   "n": 13,
    "erwartet": 0.2,
    "von": 0.0,
-   "bis": 0.4,
+   "bis": 0.0,
    "anteil_ab5": 0.0
   },
   "start|0|>7|3-6": {
@@ -419,6 +419,13 @@
    "bis": 2.4,
    "anteil_ab5": 0.111
   },
+  "start|0|>7|<1": {
+   "n": 1,
+   "erwartet": 0.0,
+   "von": 0.0,
+   "bis": 0.0,
+   "anteil_ab5": 0.0
+  },
   "start|0|>7|>6": {
    "n": 2,
    "erwartet": 1.0,
@@ -427,46 +434,46 @@
    "anteil_ab5": 0.0
   },
   "start|5|0|*": {
-   "n": 13285,
+   "n": 13745,
    "erwartet": 1.7,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.101
+   "anteil_ab5": 0.1
   },
   "start|5|0|1-3": {
-   "n": 7030,
-   "erwartet": 1.5,
+   "n": 7299,
+   "erwartet": 1.4,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.073
+   "anteil_ab5": 0.071
   },
   "start|5|0|3-6": {
-   "n": 2591,
+   "n": 2630,
    "erwartet": 3.1,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.247
+   "anteil_ab5": 0.246
   },
   "start|5|0|<1": {
-   "n": 3213,
+   "n": 3356,
    "erwartet": 0.9,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.021
+   "anteil_ab5": 0.022
   },
   "start|5|0|>6": {
-   "n": 407,
+   "n": 415,
    "erwartet": 3.7,
    "von": 0.0,
    "bis": 7.0,
-   "anteil_ab5": 0.31
+   "anteil_ab5": 0.306
   },
   "start|5|1-2|1-3": {
-   "n": 185,
+   "n": 202,
    "erwartet": 0.6,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.016
+   "anteil_ab5": 0.02
   },
   "start|5|1-2|3-6": {
    "n": 14,
@@ -476,18 +483,18 @@
    "anteil_ab5": 0.071
   },
   "start|5|1-2|<1": {
-   "n": 129,
-   "erwartet": 0.6,
+   "n": 145,
+   "erwartet": 0.7,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.016
+   "anteil_ab5": 0.021
   },
   "start|5|3-4|1-3": {
-   "n": 45,
+   "n": 54,
    "erwartet": 0.5,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.044
+   "anteil_ab5": 0.037
   },
   "start|5|3-4|3-6": {
    "n": 6,
@@ -504,7 +511,7 @@
    "anteil_ab5": 0.0
   },
   "start|5|5-7|1-3": {
-   "n": 12,
+   "n": 14,
    "erwartet": 0.4,
    "von": 0.0,
    "bis": 0.0,
@@ -518,11 +525,11 @@
    "anteil_ab5": 0.0
   },
   "start|5|5-7|<1": {
-   "n": 7,
-   "erwartet": 3.7,
+   "n": 8,
+   "erwartet": 3.4,
    "von": 0.0,
-   "bis": 0.8,
-   "anteil_ab5": 0.143
+   "bis": 1.0,
+   "anteil_ab5": 0.125
   },
   "start|5|5-7|>6": {
    "n": 2,
@@ -532,18 +539,18 @@
    "anteil_ab5": 0.0
   },
   "start|5|>7|1-3": {
-   "n": 5,
-   "erwartet": 0.4,
+   "n": 6,
+   "erwartet": 0.3,
    "von": 0.0,
-   "bis": 0.4,
+   "bis": 0.0,
    "anteil_ab5": 0.0
   },
   "start|5|>7|3-6": {
-   "n": 4,
-   "erwartet": 2.2,
-   "von": 0.6,
-   "bis": 3.8,
-   "anteil_ab5": 0.25
+   "n": 5,
+   "erwartet": 1.8,
+   "von": 0.0,
+   "bis": 3.4,
+   "anteil_ab5": 0.2
   },
   "start|5|>7|<1": {
    "n": 1,
@@ -553,46 +560,46 @@
    "anteil_ab5": 0.0
   },
   "start|10|0|*": {
-   "n": 13613,
+   "n": 14108,
    "erwartet": 1.7,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.099
+   "anteil_ab5": 0.098
   },
   "start|10|0|1-3": {
-   "n": 7222,
-   "erwartet": 1.5,
+   "n": 7506,
+   "erwartet": 1.4,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.074
+   "anteil_ab5": 0.073
   },
   "start|10|0|3-6": {
-   "n": 2526,
+   "n": 2564,
    "erwartet": 3.1,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.247
+   "anteil_ab5": 0.245
   },
   "start|10|0|<1": {
-   "n": 3391,
+   "n": 3554,
    "erwartet": 0.9,
    "von": 0.0,
    "bis": 1.0,
    "anteil_ab5": 0.022
   },
   "start|10|0|>6": {
-   "n": 394,
-   "erwartet": 3.7,
+   "n": 402,
+   "erwartet": 3.6,
    "von": 0.0,
    "bis": 7.0,
-   "anteil_ab5": 0.305
+   "anteil_ab5": 0.303
   },
   "start|10|1-2|1-3": {
-   "n": 27,
-   "erwartet": 0.7,
+   "n": 30,
+   "erwartet": 0.6,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.037
+   "anteil_ab5": 0.033
   },
   "start|10|1-2|3-6": {
    "n": 5,
@@ -602,14 +609,14 @@
    "anteil_ab5": 0.0
   },
   "start|10|1-2|<1": {
-   "n": 21,
-   "erwartet": 0.9,
+   "n": 23,
+   "erwartet": 0.8,
    "von": 0.0,
-   "bis": 2.0,
-   "anteil_ab5": 0.048
+   "bis": 1.6,
+   "anteil_ab5": 0.043
   },
   "start|10|3-4|1-3": {
-   "n": 11,
+   "n": 13,
    "erwartet": 0.2,
    "von": 0.0,
    "bis": 0.0,
@@ -623,8 +630,8 @@
    "anteil_ab5": 0.0
   },
   "start|10|3-4|<1": {
-   "n": 5,
-   "erwartet": 0.0,
+   "n": 6,
+   "erwartet": 0.2,
    "von": 0.0,
    "bis": 0.0,
    "anteil_ab5": 0.0
@@ -637,17 +644,17 @@
    "anteil_ab5": 0.0
   },
   "start|10|5-7|1-3": {
-   "n": 6,
-   "erwartet": 0.3,
+   "n": 8,
+   "erwartet": 0.2,
    "von": 0.0,
    "bis": 0.0,
    "anteil_ab5": 0.0
   },
   "start|10|5-7|3-6": {
-   "n": 6,
+   "n": 7,
    "erwartet": 0.3,
    "von": 0.0,
-   "bis": 1.0,
+   "bis": 0.8,
    "anteil_ab5": 0.0
   },
   "start|10|5-7|<1": {
@@ -658,10 +665,10 @@
    "anteil_ab5": 0.333
   },
   "start|10|>7|1-3": {
-   "n": 4,
-   "erwartet": 0.8,
+   "n": 5,
+   "erwartet": 0.6,
    "von": 0.0,
-   "bis": 1.4,
+   "bis": 1.2,
    "anteil_ab5": 0.0
   },
   "start|10|>7|3-6": {
@@ -672,46 +679,46 @@
    "anteil_ab5": 1.0
   },
   "start|15|0|*": {
-   "n": 13648,
+   "n": 14146,
    "erwartet": 1.7,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.099
+   "anteil_ab5": 0.097
   },
   "start|15|0|1-3": {
-   "n": 7266,
+   "n": 7559,
    "erwartet": 1.5,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.075
+   "anteil_ab5": 0.074
   },
   "start|15|0|3-6": {
-   "n": 2495,
+   "n": 2534,
    "erwartet": 3.1,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.248
+   "anteil_ab5": 0.246
   },
   "start|15|0|<1": {
-   "n": 3374,
+   "n": 3529,
+   "erwartet": 0.9,
+   "von": 0.0,
+   "bis": 1.0,
+   "anteil_ab5": 0.02
+  },
+  "start|15|0|>6": {
+   "n": 410,
+   "erwartet": 3.6,
+   "von": 0.0,
+   "bis": 7.0,
+   "anteil_ab5": 0.3
+  },
+  "start|15|1-2|1-3": {
+   "n": 21,
    "erwartet": 0.8,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.019
-  },
-  "start|15|0|>6": {
-   "n": 402,
-   "erwartet": 3.7,
-   "von": 0.0,
-   "bis": 7.0,
-   "anteil_ab5": 0.303
-  },
-  "start|15|1-2|1-3": {
-   "n": 19,
-   "erwartet": 0.9,
-   "von": 0.0,
-   "bis": 1.4,
-   "anteil_ab5": 0.105
+   "anteil_ab5": 0.095
   },
   "start|15|1-2|3-6": {
    "n": 7,
@@ -721,18 +728,18 @@
    "anteil_ab5": 0.0
   },
   "start|15|1-2|<1": {
-   "n": 9,
+   "n": 10,
    "erwartet": 0.4,
    "von": 0.0,
-   "bis": 0.4,
+   "bis": 0.2,
    "anteil_ab5": 0.0
   },
   "start|15|3-4|1-3": {
-   "n": 9,
-   "erwartet": 3.0,
+   "n": 11,
+   "erwartet": 2.5,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.111
+   "anteil_ab5": 0.091
   },
   "start|15|3-4|3-6": {
    "n": 4,
@@ -756,7 +763,7 @@
    "anteil_ab5": 0.0
   },
   "start|15|5-7|1-3": {
-   "n": 1,
+   "n": 3,
    "erwartet": 0.0,
    "von": 0.0,
    "bis": 0.0,
@@ -770,10 +777,10 @@
    "anteil_ab5": 0.0
   },
   "start|15|5-7|<1": {
-   "n": 1,
-   "erwartet": 0.0,
-   "von": 0.0,
-   "bis": 0.0,
+   "n": 2,
+   "erwartet": 0.5,
+   "von": 0.2,
+   "bis": 0.8,
    "anteil_ab5": 0.0
   },
   "start|15|>7|1-3": {
@@ -784,43 +791,43 @@
    "anteil_ab5": 0.0
   },
   "start|15|>7|3-6": {
-   "n": 1,
-   "erwartet": 5.0,
-   "von": 5.0,
-   "bis": 5.0,
-   "anteil_ab5": 1.0
+   "n": 2,
+   "erwartet": 2.5,
+   "von": 1.0,
+   "bis": 4.0,
+   "anteil_ab5": 0.5
   },
   "start|20|0|*": {
-   "n": 13668,
-   "erwartet": 1.7,
+   "n": 14170,
+   "erwartet": 1.6,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.099
+   "anteil_ab5": 0.097
   },
   "start|20|0|1-3": {
-   "n": 7250,
+   "n": 7541,
    "erwartet": 1.5,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.077
+   "anteil_ab5": 0.076
   },
   "start|20|0|3-6": {
-   "n": 2435,
+   "n": 2470,
    "erwartet": 3.0,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.242
+   "anteil_ab5": 0.24
   },
   "start|20|0|<1": {
-   "n": 3467,
+   "n": 3631,
    "erwartet": 0.9,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.021
+   "anteil_ab5": 0.022
   },
   "start|20|0|>6": {
-   "n": 405,
-   "erwartet": 3.9,
+   "n": 414,
+   "erwartet": 3.8,
    "von": 0.0,
    "bis": 7.0,
    "anteil_ab5": 0.319
@@ -847,10 +854,10 @@
    "anteil_ab5": 0.0
   },
   "start|20|3-4|1-3": {
-   "n": 3,
-   "erwartet": 0.7,
+   "n": 4,
+   "erwartet": 0.5,
    "von": 0.0,
-   "bis": 1.2,
+   "bis": 0.8,
    "anteil_ab5": 0.0
   },
   "start|20|3-4|3-6": {
@@ -861,6 +868,13 @@
    "anteil_ab5": 0.0
   },
   "start|20|3-4|<1": {
+   "n": 2,
+   "erwartet": 0.0,
+   "von": 0.0,
+   "bis": 0.0,
+   "anteil_ab5": 0.0
+  },
+  "start|20|5-7|1-3": {
    "n": 1,
    "erwartet": 0.0,
    "von": 0.0,
@@ -875,10 +889,10 @@
    "anteil_ab5": 0.0
   },
   "start|20|5-7|<1": {
-   "n": 1,
-   "erwartet": 0.0,
-   "von": 0.0,
-   "bis": 0.0,
+   "n": 2,
+   "erwartet": 0.5,
+   "von": 0.2,
+   "bis": 0.8,
    "anteil_ab5": 0.0
   },
   "start|20|>7|1-3": {
@@ -889,53 +903,53 @@
    "anteil_ab5": 0.333
   },
   "start|20|>7|3-6": {
-   "n": 1,
-   "erwartet": 1.0,
-   "von": 1.0,
-   "bis": 1.0,
+   "n": 2,
+   "erwartet": 0.5,
+   "von": 0.2,
+   "bis": 0.8,
    "anteil_ab5": 0.0
   },
   "start|30|0|*": {
-   "n": 13693,
-   "erwartet": 1.7,
+   "n": 14197,
+   "erwartet": 1.6,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.099
+   "anteil_ab5": 0.097
   },
   "start|30|0|1-3": {
-   "n": 7220,
+   "n": 7506,
    "erwartet": 1.5,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.079
+   "anteil_ab5": 0.078
   },
   "start|30|0|3-6": {
-   "n": 2402,
+   "n": 2441,
    "erwartet": 2.9,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.235
+   "anteil_ab5": 0.233
   },
   "start|30|0|<1": {
-   "n": 3531,
+   "n": 3697,
    "erwartet": 0.9,
    "von": 0.0,
    "bis": 1.0,
    "anteil_ab5": 0.027
   },
   "start|30|0|>6": {
-   "n": 384,
-   "erwartet": 3.9,
+   "n": 393,
+   "erwartet": 3.8,
    "von": 0.0,
    "bis": 7.0,
    "anteil_ab5": 0.318
   },
   "start|30|1-2|1-3": {
-   "n": 3,
-   "erwartet": 1.7,
+   "n": 4,
+   "erwartet": 1.2,
    "von": 0.0,
-   "bis": 3.0,
-   "anteil_ab5": 0.333
+   "bis": 2.0,
+   "anteil_ab5": 0.25
   },
   "start|30|1-2|3-6": {
    "n": 3,
@@ -952,7 +966,7 @@
    "anteil_ab5": 0.0
   },
   "start|30|3-4|1-3": {
-   "n": 1,
+   "n": 2,
    "erwartet": 0.0,
    "von": 0.0,
    "bis": 0.0,
@@ -972,141 +986,148 @@
    "bis": 0.0,
    "anteil_ab5": 0.0
   },
+  "start|30|5-7|<1": {
+   "n": 1,
+   "erwartet": 1.0,
+   "von": 1.0,
+   "bis": 1.0,
+   "anteil_ab5": 0.0
+  },
   "unterwegs|0|0|*": {
-   "n": 195920,
+   "n": 201024,
    "erwartet": 1.9,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.104
+   "anteil_ab5": 0.103
   },
   "unterwegs|0|0|1-3": {
-   "n": 103953,
+   "n": 106735,
    "erwartet": 1.8,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.091
+   "anteil_ab5": 0.09
   },
   "unterwegs|0|0|3-6": {
-   "n": 27921,
+   "n": 28132,
    "erwartet": 3.6,
    "von": 0.0,
    "bis": 6.0,
    "anteil_ab5": 0.258
   },
   "unterwegs|0|0|<1": {
-   "n": 60110,
+   "n": 62186,
    "erwartet": 1.0,
    "von": 0.0,
    "bis": 2.0,
    "anteil_ab5": 0.035
   },
   "unterwegs|0|0|>6": {
-   "n": 3796,
-   "erwartet": 6.5,
+   "n": 3827,
+   "erwartet": 6.4,
    "von": 0.0,
    "bis": 11.0,
    "anteil_ab5": 0.45
   },
   "unterwegs|0|1-2|*": {
-   "n": 61425,
-   "erwartet": 3.7,
+   "n": 62896,
+   "erwartet": 3.6,
    "von": 2.0,
    "bis": 5.0,
-   "anteil_ab5": 0.23
+   "anteil_ab5": 0.228
   },
   "unterwegs|0|1-2|1-3": {
-   "n": 37899,
+   "n": 38901,
    "erwartet": 3.4,
    "von": 2.0,
    "bis": 4.0,
-   "anteil_ab5": 0.183
+   "anteil_ab5": 0.181
   },
   "unterwegs|0|1-2|3-6": {
-   "n": 16175,
+   "n": 16383,
    "erwartet": 4.5,
    "von": 2.0,
    "bis": 6.0,
-   "anteil_ab5": 0.382
+   "anteil_ab5": 0.381
   },
   "unterwegs|0|1-2|<1": {
-   "n": 5959,
+   "n": 6200,
    "erwartet": 2.6,
    "von": 2.0,
    "bis": 3.0,
-   "anteil_ab5": 0.06
+   "anteil_ab5": 0.059
   },
   "unterwegs|0|1-2|>6": {
-   "n": 1389,
+   "n": 1409,
    "erwartet": 5.3,
    "von": 3.0,
    "bis": 7.0,
-   "anteil_ab5": 0.493
+   "anteil_ab5": 0.49
   },
   "unterwegs|0|3-4|1-3": {
-   "n": 15515,
+   "n": 15765,
    "erwartet": 5.5,
    "von": 4.0,
    "bis": 7.0,
-   "anteil_ab5": 0.656
+   "anteil_ab5": 0.654
   },
   "unterwegs|0|3-4|3-6": {
-   "n": 15346,
+   "n": 15452,
    "erwartet": 6.3,
    "von": 4.0,
    "bis": 8.0,
    "anteil_ab5": 0.773
   },
   "unterwegs|0|3-4|<1": {
-   "n": 505,
-   "erwartet": 5.2,
-   "von": 4.0,
+   "n": 514,
+   "erwartet": 5.1,
+   "von": 3.6,
    "bis": 6.0,
-   "anteil_ab5": 0.442
+   "anteil_ab5": 0.436
   },
   "unterwegs|0|3-4|>6": {
-   "n": 1542,
+   "n": 1578,
    "erwartet": 7.6,
    "von": 5.0,
    "bis": 9.0,
-   "anteil_ab5": 0.836
+   "anteil_ab5": 0.838
   },
   "unterwegs|0|5-7|1-3": {
-   "n": 4232,
+   "n": 4296,
    "erwartet": 8.3,
    "von": 6.0,
    "bis": 10.0,
    "anteil_ab5": 0.994
   },
   "unterwegs|0|5-7|3-6": {
-   "n": 10718,
+   "n": 10795,
    "erwartet": 8.8,
    "von": 7.0,
    "bis": 11.0,
    "anteil_ab5": 0.992
   },
   "unterwegs|0|5-7|<1": {
-   "n": 39,
-   "erwartet": 8.6,
-   "von": 6.6,
-   "bis": 11.0,
-   "anteil_ab5": 0.974
+   "n": 42,
+   "erwartet": 8.5,
+   "von": 6.2,
+   "bis": 10.8,
+   "anteil_ab5": 0.976
   },
   "unterwegs|0|5-7|>6": {
-   "n": 2692,
+   "n": 2729,
    "erwartet": 10.1,
    "von": 7.0,
    "bis": 12.0,
    "anteil_ab5": 0.991
   },
   "unterwegs|0|>7|1-3": {
-   "n": 891,
-   "erwartet": 12.0,
+   "n": 929,
+   "erwartet": 11.9,
    "von": 10.0,
    "bis": 13.0,
    "anteil_ab5": 0.992
   },
   "unterwegs|0|>7|3-6": {
-   "n": 4906,
+   "n": 4937,
    "erwartet": 13.6,
    "von": 10.0,
    "bis": 16.0,
@@ -1120,147 +1141,147 @@
    "anteil_ab5": 1.0
   },
   "unterwegs|0|>7|>6": {
-   "n": 5067,
+   "n": 5093,
    "erwartet": 17.0,
    "von": 11.0,
    "bis": 21.0,
    "anteil_ab5": 0.999
   },
   "unterwegs|5|0|*": {
-   "n": 233632,
+   "n": 239715,
    "erwartet": 2.3,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.137
+   "anteil_ab5": 0.135
   },
   "unterwegs|5|0|1-3": {
-   "n": 125904,
+   "n": 129346,
    "erwartet": 2.1,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.117
+   "anteil_ab5": 0.116
   },
   "unterwegs|5|0|3-6": {
-   "n": 38236,
+   "n": 38590,
    "erwartet": 4.0,
    "von": 0.0,
    "bis": 6.0,
    "anteil_ab5": 0.31
   },
   "unterwegs|5|0|<1": {
-   "n": 63939,
+   "n": 66176,
    "erwartet": 1.2,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.044
+   "anteil_ab5": 0.043
   },
   "unterwegs|5|0|>6": {
-   "n": 5239,
-   "erwartet": 6.6,
+   "n": 5280,
+   "erwartet": 6.5,
    "von": 1.0,
    "bis": 11.0,
-   "anteil_ab5": 0.487
+   "anteil_ab5": 0.486
   },
   "unterwegs|5|1-2|*": {
-   "n": 42593,
+   "n": 43397,
    "erwartet": 4.6,
    "von": 3.0,
    "bis": 6.0,
-   "anteil_ab5": 0.391
+   "anteil_ab5": 0.389
   },
   "unterwegs|5|1-2|1-3": {
-   "n": 24672,
+   "n": 25223,
    "erwartet": 4.1,
    "von": 2.0,
    "bis": 5.0,
-   "anteil_ab5": 0.319
+   "anteil_ab5": 0.316
   },
   "unterwegs|5|1-2|3-6": {
-   "n": 14154,
+   "n": 14310,
    "erwartet": 5.4,
    "von": 3.0,
    "bis": 7.0,
    "anteil_ab5": 0.538
   },
   "unterwegs|5|1-2|<1": {
-   "n": 2437,
+   "n": 2513,
    "erwartet": 3.3,
    "von": 2.0,
    "bis": 4.0,
-   "anteil_ab5": 0.142
+   "anteil_ab5": 0.14
   },
   "unterwegs|5|1-2|>6": {
-   "n": 1329,
+   "n": 1350,
    "erwartet": 6.5,
    "von": 3.0,
    "bis": 9.0,
-   "anteil_ab5": 0.634
+   "anteil_ab5": 0.633
   },
   "unterwegs|5|3-4|1-3": {
-   "n": 9564,
+   "n": 9665,
    "erwartet": 6.2,
    "von": 4.0,
    "bis": 7.0,
-   "anteil_ab5": 0.764
+   "anteil_ab5": 0.763
   },
   "unterwegs|5|3-4|3-6": {
-   "n": 11640,
+   "n": 11702,
    "erwartet": 7.0,
    "von": 5.0,
    "bis": 9.0,
-   "anteil_ab5": 0.823
+   "anteil_ab5": 0.824
   },
   "unterwegs|5|3-4|<1": {
-   "n": 197,
+   "n": 203,
    "erwartet": 5.5,
    "von": 4.0,
    "bis": 7.0,
    "anteil_ab5": 0.655
   },
   "unterwegs|5|3-4|>6": {
-   "n": 1587,
+   "n": 1620,
    "erwartet": 8.5,
    "von": 5.0,
    "bis": 11.0,
-   "anteil_ab5": 0.89
+   "anteil_ab5": 0.891
   },
   "unterwegs|5|5-7|1-3": {
-   "n": 2367,
+   "n": 2405,
    "erwartet": 9.0,
    "von": 7.0,
    "bis": 11.0,
    "anteil_ab5": 0.992
   },
   "unterwegs|5|5-7|3-6": {
-   "n": 7319,
+   "n": 7360,
    "erwartet": 9.4,
    "von": 7.0,
    "bis": 11.0,
    "anteil_ab5": 0.991
   },
   "unterwegs|5|5-7|<1": {
-   "n": 36,
+   "n": 37,
    "erwartet": 9.4,
    "von": 7.0,
    "bis": 11.0,
-   "anteil_ab5": 0.972
+   "anteil_ab5": 0.973
   },
   "unterwegs|5|5-7|>6": {
-   "n": 2339,
+   "n": 2373,
    "erwartet": 11.1,
    "von": 8.0,
    "bis": 14.0,
    "anteil_ab5": 0.992
   },
   "unterwegs|5|>7|1-3": {
-   "n": 541,
+   "n": 564,
    "erwartet": 12.4,
    "von": 10.0,
    "bis": 14.0,
-   "anteil_ab5": 0.994
+   "anteil_ab5": 0.995
   },
   "unterwegs|5|>7|3-6": {
-   "n": 3233,
+   "n": 3250,
    "erwartet": 14.4,
    "von": 11.0,
    "bis": 17.0,
@@ -1274,88 +1295,88 @@
    "anteil_ab5": 0.968
   },
   "unterwegs|5|>7|>6": {
-   "n": 3752,
+   "n": 3761,
    "erwartet": 17.3,
    "von": 12.0,
    "bis": 21.0,
    "anteil_ab5": 0.998
   },
   "unterwegs|10|0|*": {
-   "n": 259815,
+   "n": 266418,
    "erwartet": 2.6,
    "von": 0.0,
    "bis": 4.0,
-   "anteil_ab5": 0.17
+   "anteil_ab5": 0.168
   },
   "unterwegs|10|0|1-3": {
-   "n": 139553,
+   "n": 143349,
    "erwartet": 2.4,
    "von": 0.0,
    "bis": 4.0,
-   "anteil_ab5": 0.145
+   "anteil_ab5": 0.143
   },
   "unterwegs|10|0|3-6": {
-   "n": 46865,
+   "n": 47314,
    "erwartet": 4.4,
    "von": 1.0,
    "bis": 7.0,
    "anteil_ab5": 0.363
   },
   "unterwegs|10|0|<1": {
-   "n": 66263,
+   "n": 68545,
    "erwartet": 1.4,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.054
+   "anteil_ab5": 0.053
   },
   "unterwegs|10|0|>6": {
-   "n": 6601,
+   "n": 6664,
    "erwartet": 6.7,
    "von": 1.0,
    "bis": 11.0,
-   "anteil_ab5": 0.522
+   "anteil_ab5": 0.521
   },
   "unterwegs|10|1-2|1-3": {
-   "n": 16232,
+   "n": 16519,
    "erwartet": 4.8,
    "von": 3.0,
    "bis": 6.0,
-   "anteil_ab5": 0.454
+   "anteil_ab5": 0.45
   },
   "unterwegs|10|1-2|3-6": {
-   "n": 11239,
+   "n": 11343,
    "erwartet": 6.0,
    "von": 3.0,
    "bis": 8.0,
    "anteil_ab5": 0.614
   },
   "unterwegs|10|1-2|<1": {
-   "n": 1014,
+   "n": 1044,
    "erwartet": 4.0,
    "von": 2.0,
    "bis": 5.0,
-   "anteil_ab5": 0.263
+   "anteil_ab5": 0.26
   },
   "unterwegs|10|1-2|>6": {
-   "n": 1219,
+   "n": 1252,
    "erwartet": 7.5,
    "von": 4.0,
    "bis": 10.0,
    "anteil_ab5": 0.716
   },
   "unterwegs|10|3-4|1-3": {
-   "n": 5793,
+   "n": 5838,
    "erwartet": 6.8,
    "von": 5.0,
    "bis": 8.0,
    "anteil_ab5": 0.837
   },
   "unterwegs|10|3-4|3-6": {
-   "n": 8726,
+   "n": 8771,
    "erwartet": 7.6,
    "von": 5.0,
    "bis": 10.0,
-   "anteil_ab5": 0.862
+   "anteil_ab5": 0.863
   },
   "unterwegs|10|3-4|<1": {
    "n": 108,
@@ -1365,21 +1386,21 @@
    "anteil_ab5": 0.787
   },
   "unterwegs|10|3-4|>6": {
-   "n": 1517,
-   "erwartet": 9.4,
+   "n": 1536,
+   "erwartet": 9.5,
    "von": 6.0,
    "bis": 12.0,
-   "anteil_ab5": 0.91
+   "anteil_ab5": 0.911
   },
   "unterwegs|10|5-7|1-3": {
-   "n": 1277,
+   "n": 1299,
    "erwartet": 9.8,
    "von": 7.0,
    "bis": 11.0,
    "anteil_ab5": 0.991
   },
   "unterwegs|10|5-7|3-6": {
-   "n": 4886,
+   "n": 4903,
    "erwartet": 10.0,
    "von": 7.0,
    "bis": 12.0,
@@ -1393,21 +1414,21 @@
    "anteil_ab5": 0.941
   },
   "unterwegs|10|5-7|>6": {
-   "n": 1989,
-   "erwartet": 12.0,
+   "n": 2011,
+   "erwartet": 11.9,
    "von": 8.0,
    "bis": 15.0,
    "anteil_ab5": 0.987
   },
   "unterwegs|10|>7|1-3": {
-   "n": 319,
+   "n": 331,
    "erwartet": 13.0,
    "von": 10.0,
    "bis": 16.0,
    "anteil_ab5": 1.0
   },
   "unterwegs|10|>7|3-6": {
-   "n": 2021,
+   "n": 2030,
    "erwartet": 15.4,
    "von": 11.0,
    "bis": 18.0,
@@ -1421,88 +1442,88 @@
    "anteil_ab5": 1.0
   },
   "unterwegs|10|>7|>6": {
-   "n": 2624,
+   "n": 2628,
    "erwartet": 17.4,
    "von": 12.0,
    "bis": 21.0,
    "anteil_ab5": 0.998
   },
   "unterwegs|15|0|*": {
-   "n": 278460,
+   "n": 285366,
    "erwartet": 2.8,
    "von": 0.0,
    "bis": 4.0,
-   "anteil_ab5": 0.199
+   "anteil_ab5": 0.196
   },
   "unterwegs|15|0|1-3": {
-   "n": 149081,
+   "n": 153077,
    "erwartet": 2.6,
    "von": 0.0,
    "bis": 4.0,
-   "anteil_ab5": 0.171
+   "anteil_ab5": 0.169
   },
   "unterwegs|15|0|3-6": {
-   "n": 53575,
-   "erwartet": 4.7,
+   "n": 54084,
+   "erwartet": 4.6,
    "von": 1.0,
    "bis": 7.0,
    "anteil_ab5": 0.396
   },
   "unterwegs|15|0|<1": {
-   "n": 67203,
+   "n": 69497,
    "erwartet": 1.5,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.064
+   "anteil_ab5": 0.063
   },
   "unterwegs|15|0|>6": {
-   "n": 7820,
+   "n": 7908,
    "erwartet": 6.8,
    "von": 1.0,
    "bis": 11.0,
-   "anteil_ab5": 0.544
+   "anteil_ab5": 0.542
   },
   "unterwegs|15|1-2|1-3": {
-   "n": 10367,
+   "n": 10502,
    "erwartet": 5.4,
    "von": 3.0,
    "bis": 7.0,
-   "anteil_ab5": 0.574
+   "anteil_ab5": 0.572
   },
   "unterwegs|15|1-2|3-6": {
-   "n": 9036,
+   "n": 9106,
    "erwartet": 6.5,
    "von": 4.0,
    "bis": 8.0,
    "anteil_ab5": 0.683
   },
   "unterwegs|15|1-2|<1": {
-   "n": 462,
-   "erwartet": 5.0,
+   "n": 473,
+   "erwartet": 4.9,
    "von": 2.0,
    "bis": 6.0,
-   "anteil_ab5": 0.37
+   "anteil_ab5": 0.366
   },
   "unterwegs|15|1-2|>6": {
-   "n": 1202,
+   "n": 1225,
    "erwartet": 8.4,
    "von": 4.0,
    "bis": 12.0,
-   "anteil_ab5": 0.785
+   "anteil_ab5": 0.788
   },
   "unterwegs|15|3-4|1-3": {
-   "n": 3099,
+   "n": 3127,
    "erwartet": 7.4,
    "von": 5.0,
-   "bis": 9.0,
+   "bis": 10.0,
    "anteil_ab5": 0.868
   },
   "unterwegs|15|3-4|3-6": {
-   "n": 6131,
+   "n": 6152,
    "erwartet": 8.0,
    "von": 5.0,
    "bis": 10.0,
-   "anteil_ab5": 0.889
+   "anteil_ab5": 0.89
   },
   "unterwegs|15|3-4|<1": {
    "n": 60,
@@ -1512,21 +1533,21 @@
    "anteil_ab5": 0.883
   },
   "unterwegs|15|3-4|>6": {
-   "n": 1262,
+   "n": 1272,
    "erwartet": 10.1,
    "von": 6.0,
    "bis": 14.0,
-   "anteil_ab5": 0.901
+   "anteil_ab5": 0.902
   },
   "unterwegs|15|5-7|1-3": {
-   "n": 670,
-   "erwartet": 10.5,
+   "n": 686,
+   "erwartet": 10.6,
    "von": 8.0,
    "bis": 12.0,
    "anteil_ab5": 0.985
   },
   "unterwegs|15|5-7|3-6": {
-   "n": 3195,
+   "n": 3208,
    "erwartet": 10.8,
    "von": 8.0,
    "bis": 13.0,
@@ -1540,21 +1561,21 @@
    "anteil_ab5": 0.95
   },
   "unterwegs|15|5-7|>6": {
-   "n": 1651,
+   "n": 1661,
    "erwartet": 12.4,
    "von": 8.0,
    "bis": 16.0,
    "anteil_ab5": 0.988
   },
   "unterwegs|15|>7|1-3": {
-   "n": 205,
+   "n": 209,
    "erwartet": 13.4,
    "von": 10.0,
-   "bis": 16.2,
+   "bis": 16.0,
    "anteil_ab5": 1.0
   },
   "unterwegs|15|>7|3-6": {
-   "n": 1243,
+   "n": 1247,
    "erwartet": 16.2,
    "von": 12.0,
    "bis": 19.0,
@@ -1568,84 +1589,84 @@
    "anteil_ab5": 1.0
   },
   "unterwegs|15|>7|>6": {
-   "n": 1753,
+   "n": 1754,
    "erwartet": 17.6,
    "von": 12.0,
    "bis": 22.0,
    "anteil_ab5": 0.998
   },
   "unterwegs|20|0|*": {
-   "n": 291722,
+   "n": 298807,
    "erwartet": 3.0,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.222
+   "anteil_ab5": 0.219
   },
   "unterwegs|20|0|1-3": {
-   "n": 155036,
-   "erwartet": 2.8,
+   "n": 159157,
+   "erwartet": 2.7,
    "von": 0.0,
    "bis": 4.0,
-   "anteil_ab5": 0.194
+   "anteil_ab5": 0.192
   },
   "unterwegs|20|0|3-6": {
-   "n": 58430,
-   "erwartet": 4.9,
+   "n": 58994,
+   "erwartet": 4.8,
    "von": 1.0,
-   "bis": 8.0,
+   "bis": 7.0,
    "anteil_ab5": 0.419
   },
   "unterwegs|20|0|<1": {
-   "n": 68141,
+   "n": 70404,
    "erwartet": 1.6,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.074
+   "anteil_ab5": 0.073
   },
   "unterwegs|20|0|>6": {
-   "n": 8964,
-   "erwartet": 7.0,
+   "n": 9072,
+   "erwartet": 6.9,
    "von": 1.0,
    "bis": 11.0,
-   "anteil_ab5": 0.556
+   "anteil_ab5": 0.554
   },
   "unterwegs|20|1-2|1-3": {
-   "n": 6311,
+   "n": 6369,
    "erwartet": 5.9,
    "von": 4.0,
    "bis": 8.0,
-   "anteil_ab5": 0.635
+   "anteil_ab5": 0.634
   },
   "unterwegs|20|1-2|3-6": {
-   "n": 6921,
+   "n": 6948,
    "erwartet": 6.9,
    "von": 4.0,
    "bis": 9.0,
-   "anteil_ab5": 0.739
+   "anteil_ab5": 0.74
   },
   "unterwegs|20|1-2|<1": {
-   "n": 261,
+   "n": 264,
    "erwartet": 4.9,
    "von": 2.0,
    "bis": 7.0,
-   "anteil_ab5": 0.395
+   "anteil_ab5": 0.394
   },
   "unterwegs|20|1-2|>6": {
-   "n": 1082,
+   "n": 1095,
    "erwartet": 8.7,
    "von": 4.0,
    "bis": 13.0,
-   "anteil_ab5": 0.796
+   "anteil_ab5": 0.797
   },
   "unterwegs|20|3-4|1-3": {
-   "n": 1651,
+   "n": 1670,
    "erwartet": 8.3,
    "von": 6.0,
    "bis": 11.0,
    "anteil_ab5": 0.906
   },
   "unterwegs|20|3-4|3-6": {
-   "n": 4058,
+   "n": 4070,
    "erwartet": 8.5,
    "von": 6.0,
    "bis": 11.0,
@@ -1659,21 +1680,21 @@
    "anteil_ab5": 0.919
   },
   "unterwegs|20|3-4|>6": {
-   "n": 1035,
+   "n": 1045,
    "erwartet": 10.8,
    "von": 6.0,
    "bis": 15.0,
-   "anteil_ab5": 0.913
+   "anteil_ab5": 0.914
   },
   "unterwegs|20|5-7|1-3": {
-   "n": 392,
+   "n": 403,
    "erwartet": 11.1,
    "von": 9.0,
-   "bis": 14.0,
-   "anteil_ab5": 0.992
+   "bis": 13.6,
+   "anteil_ab5": 0.993
   },
   "unterwegs|20|5-7|3-6": {
-   "n": 2035,
+   "n": 2042,
    "erwartet": 11.6,
    "von": 8.0,
    "bis": 13.0,
@@ -1687,21 +1708,21 @@
    "anteil_ab5": 0.944
   },
   "unterwegs|20|5-7|>6": {
-   "n": 1333,
+   "n": 1336,
    "erwartet": 12.8,
    "von": 9.0,
    "bis": 16.0,
    "anteil_ab5": 0.992
   },
   "unterwegs|20|>7|1-3": {
-   "n": 128,
+   "n": 129,
    "erwartet": 14.0,
    "von": 10.0,
    "bis": 17.0,
    "anteil_ab5": 1.0
   },
   "unterwegs|20|>7|3-6": {
-   "n": 760,
+   "n": 763,
    "erwartet": 16.7,
    "von": 12.0,
    "bis": 20.0,
@@ -1722,53 +1743,53 @@
    "anteil_ab5": 0.996
   },
   "unterwegs|30|0|*": {
-   "n": 308536,
+   "n": 315752,
    "erwartet": 3.3,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.252
+   "anteil_ab5": 0.25
   },
   "unterwegs|30|0|1-3": {
-   "n": 161195,
+   "n": 165397,
    "erwartet": 3.0,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.223
+   "anteil_ab5": 0.22
   },
   "unterwegs|30|0|3-6": {
-   "n": 65258,
+   "n": 65841,
    "erwartet": 5.1,
    "von": 1.0,
    "bis": 8.0,
    "anteil_ab5": 0.447
   },
   "unterwegs|30|0|<1": {
-   "n": 69201,
+   "n": 71460,
    "erwartet": 1.8,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.094
+   "anteil_ab5": 0.093
   },
   "unterwegs|30|0|>6": {
-   "n": 10922,
-   "erwartet": 7.0,
+   "n": 11043,
+   "erwartet": 6.9,
    "von": 1.0,
    "bis": 11.0,
-   "anteil_ab5": 0.563
+   "anteil_ab5": 0.561
   },
   "unterwegs|30|1-2|1-3": {
-   "n": 1976,
-   "erwartet": 6.7,
+   "n": 1986,
+   "erwartet": 6.8,
    "von": 4.0,
    "bis": 9.0,
-   "anteil_ab5": 0.691
+   "anteil_ab5": 0.692
   },
   "unterwegs|30|1-2|3-6": {
-   "n": 3170,
+   "n": 3179,
    "erwartet": 7.7,
    "von": 5.0,
    "bis": 10.0,
-   "anteil_ab5": 0.805
+   "anteil_ab5": 0.806
   },
   "unterwegs|30|1-2|<1": {
    "n": 79,
@@ -1778,25 +1799,25 @@
    "anteil_ab5": 0.519
   },
   "unterwegs|30|1-2|>6": {
-   "n": 630,
+   "n": 635,
    "erwartet": 9.9,
    "von": 5.0,
    "bis": 15.0,
-   "anteil_ab5": 0.821
+   "anteil_ab5": 0.822
   },
   "unterwegs|30|3-4|1-3": {
-   "n": 408,
+   "n": 410,
    "erwartet": 10.3,
    "von": 7.0,
    "bis": 13.0,
    "anteil_ab5": 0.924
   },
   "unterwegs|30|3-4|3-6": {
-   "n": 1459,
+   "n": 1464,
    "erwartet": 9.7,
    "von": 6.0,
    "bis": 12.0,
-   "anteil_ab5": 0.92
+   "anteil_ab5": 0.921
   },
   "unterwegs|30|3-4|<1": {
    "n": 16,
@@ -1813,14 +1834,14 @@
    "anteil_ab5": 0.929
   },
   "unterwegs|30|5-7|1-3": {
-   "n": 89,
-   "erwartet": 12.9,
+   "n": 93,
+   "erwartet": 12.8,
    "von": 10.0,
-   "bis": 17.0,
+   "bis": 16.6,
    "anteil_ab5": 1.0
   },
   "unterwegs|30|5-7|3-6": {
-   "n": 652,
+   "n": 653,
    "erwartet": 14.6,
    "von": 10.0,
    "bis": 16.0,
@@ -1869,116 +1890,116 @@
    "anteil_ab5": 0.997
   },
   "start|0|1-2|*": {
-   "n": 372,
+   "n": 408,
    "erwartet": 0.7,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.03
+   "anteil_ab5": 0.032
   },
   "start|0|3-4|*": {
-   "n": 137,
+   "n": 153,
    "erwartet": 0.4,
    "von": 0.0,
-   "bis": 0.0,
-   "anteil_ab5": 0.029
+   "bis": 0.6,
+   "anteil_ab5": 0.026
   },
   "start|0|5-7|*": {
-   "n": 49,
+   "n": 51,
    "erwartet": 0.7,
    "von": 0.0,
    "bis": 0.0,
    "anteil_ab5": 0.02
   },
   "start|0|>7|*": {
-   "n": 20,
-   "erwartet": 0.8,
-   "von": 0.0,
-   "bis": 1.2,
-   "anteil_ab5": 0.05
-  },
-  "start|5|1-2|*": {
-   "n": 328,
+   "n": 25,
    "erwartet": 0.6,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.018
+   "anteil_ab5": 0.04
+  },
+  "start|5|1-2|*": {
+   "n": 361,
+   "erwartet": 0.7,
+   "von": 0.0,
+   "bis": 1.0,
+   "anteil_ab5": 0.022
   },
   "start|5|3-4|*": {
-   "n": 59,
+   "n": 68,
    "erwartet": 0.4,
+   "von": 0.0,
+   "bis": 1.0,
+   "anteil_ab5": 0.029
+  },
+  "start|5|5-7|*": {
+   "n": 29,
+   "erwartet": 1.2,
    "von": 0.0,
    "bis": 1.0,
    "anteil_ab5": 0.034
   },
-  "start|5|5-7|*": {
-   "n": 26,
-   "erwartet": 1.3,
-   "von": 0.0,
-   "bis": 1.0,
-   "anteil_ab5": 0.038
-  },
   "start|5|>7|*": {
-   "n": 10,
-   "erwartet": 1.1,
+   "n": 12,
+   "erwartet": 0.9,
    "von": 0.0,
-   "bis": 2.2,
-   "anteil_ab5": 0.1
+   "bis": 1.8,
+   "anteil_ab5": 0.083
   },
   "start|10|1-2|*": {
-   "n": 53,
-   "erwartet": 0.8,
+   "n": 58,
+   "erwartet": 0.7,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.038
+   "anteil_ab5": 0.034
   },
   "start|10|3-4|*": {
-   "n": 22,
+   "n": 25,
    "erwartet": 0.4,
    "von": 0.0,
-   "bis": 0.8,
+   "bis": 1.0,
    "anteil_ab5": 0.0
   },
   "start|10|5-7|*": {
-   "n": 15,
-   "erwartet": 1.9,
+   "n": 18,
+   "erwartet": 1.6,
    "von": 0.0,
-   "bis": 1.0,
-   "anteil_ab5": 0.067
+   "bis": 0.6,
+   "anteil_ab5": 0.056
   },
   "start|10|>7|*": {
+   "n": 6,
+   "erwartet": 1.3,
+   "von": 0.0,
+   "bis": 2.0,
+   "anteil_ab5": 0.167
+  },
+  "start|15|1-2|*": {
+   "n": 38,
+   "erwartet": 0.8,
+   "von": 0.0,
+   "bis": 1.0,
+   "anteil_ab5": 0.053
+  },
+  "start|15|3-4|*": {
+   "n": 18,
+   "erwartet": 1.8,
+   "von": 0.0,
+   "bis": 1.0,
+   "anteil_ab5": 0.056
+  },
+  "start|15|5-7|*": {
+   "n": 8,
+   "erwartet": 0.5,
+   "von": 0.0,
+   "bis": 1.0,
+   "anteil_ab5": 0.0
+  },
+  "start|15|>7|*": {
    "n": 5,
    "erwartet": 1.6,
    "von": 0.0,
    "bis": 2.6,
    "anteil_ab5": 0.2
-  },
-  "start|15|1-2|*": {
-   "n": 35,
-   "erwartet": 0.8,
-   "von": 0.0,
-   "bis": 1.2,
-   "anteil_ab5": 0.057
-  },
-  "start|15|3-4|*": {
-   "n": 16,
-   "erwartet": 2.0,
-   "von": 0.0,
-   "bis": 1.0,
-   "anteil_ab5": 0.062
-  },
-  "start|15|5-7|*": {
-   "n": 5,
-   "erwartet": 0.6,
-   "von": 0.0,
-   "bis": 1.2,
-   "anteil_ab5": 0.0
-  },
-  "start|15|>7|*": {
-   "n": 4,
-   "erwartet": 2.0,
-   "von": 0.6,
-   "bis": 3.2,
-   "anteil_ab5": 0.25
   },
   "start|20|1-2|*": {
    "n": 26,
@@ -1988,189 +2009,189 @@
    "anteil_ab5": 0.115
   },
   "start|20|3-4|*": {
-   "n": 7,
-   "erwartet": 0.3,
+   "n": 9,
+   "erwartet": 0.2,
    "von": 0.0,
    "bis": 0.0,
    "anteil_ab5": 0.0
   },
   "start|20|5-7|*": {
-   "n": 3,
-   "erwartet": 0.3,
+   "n": 5,
+   "erwartet": 0.4,
    "von": 0.0,
-   "bis": 0.6,
+   "bis": 1.0,
    "anteil_ab5": 0.0
   },
   "start|20|>7|*": {
-   "n": 4,
-   "erwartet": 2.0,
-   "von": 0.6,
-   "bis": 3.2,
-   "anteil_ab5": 0.25
+   "n": 5,
+   "erwartet": 1.6,
+   "von": 0.0,
+   "bis": 2.6,
+   "anteil_ab5": 0.2
   },
   "start|30|1-2|*": {
-   "n": 8,
-   "erwartet": 3.8,
+   "n": 9,
+   "erwartet": 3.3,
    "von": 0.0,
-   "bis": 3.0,
-   "anteil_ab5": 0.25
+   "bis": 2.0,
+   "anteil_ab5": 0.222
   },
   "start|30|3-4|*": {
-   "n": 1,
+   "n": 2,
    "erwartet": 0.0,
    "von": 0.0,
    "bis": 0.0,
    "anteil_ab5": 0.0
   },
   "start|30|5-7|*": {
-   "n": 6,
+   "n": 7,
    "erwartet": 0.7,
    "von": 0.0,
    "bis": 1.0,
    "anteil_ab5": 0.0
   },
   "unterwegs|0|3-4|*": {
-   "n": 32908,
+   "n": 33309,
    "erwartet": 6.0,
    "von": 4.0,
    "bis": 7.0,
-   "anteil_ab5": 0.716
+   "anteil_ab5": 0.715
   },
   "unterwegs|0|5-7|*": {
-   "n": 17681,
+   "n": 17862,
    "erwartet": 8.9,
    "von": 6.0,
    "bis": 11.0,
    "anteil_ab5": 0.993
   },
   "unterwegs|0|>7|*": {
-   "n": 10897,
-   "erwartet": 15.1,
+   "n": 10992,
+   "erwartet": 15.0,
    "von": 11.0,
    "bis": 18.0,
    "anteil_ab5": 0.999
   },
   "unterwegs|5|3-4|*": {
-   "n": 22988,
-   "erwartet": 6.7,
+   "n": 23190,
+   "erwartet": 6.8,
    "von": 5.0,
    "bis": 8.0,
    "anteil_ab5": 0.802
   },
   "unterwegs|5|5-7|*": {
-   "n": 12061,
-   "erwartet": 9.6,
+   "n": 12175,
+   "erwartet": 9.7,
    "von": 7.0,
    "bis": 12.0,
    "anteil_ab5": 0.992
   },
   "unterwegs|5|>7|*": {
-   "n": 7557,
+   "n": 7606,
    "erwartet": 15.7,
    "von": 11.0,
    "bis": 19.0,
    "anteil_ab5": 0.998
   },
   "unterwegs|10|1-2|*": {
-   "n": 29704,
+   "n": 30158,
    "erwartet": 5.3,
    "von": 3.0,
    "bis": 7.0,
-   "anteil_ab5": 0.519
+   "anteil_ab5": 0.516
   },
   "unterwegs|10|3-4|*": {
-   "n": 16144,
+   "n": 16253,
    "erwartet": 7.5,
    "von": 5.0,
    "bis": 9.0,
-   "anteil_ab5": 0.857
+   "anteil_ab5": 0.858
   },
   "unterwegs|10|5-7|*": {
-   "n": 8186,
+   "n": 8247,
    "erwartet": 10.4,
    "von": 7.0,
    "bis": 13.0,
    "anteil_ab5": 0.99
   },
   "unterwegs|10|>7|*": {
-   "n": 4982,
+   "n": 5007,
    "erwartet": 16.3,
    "von": 11.0,
    "bis": 20.0,
    "anteil_ab5": 0.998
   },
   "unterwegs|15|1-2|*": {
-   "n": 21067,
+   "n": 21306,
    "erwartet": 6.0,
    "von": 3.0,
    "bis": 8.0,
-   "anteil_ab5": 0.629
+   "anteil_ab5": 0.627
   },
   "unterwegs|15|3-4|*": {
-   "n": 10552,
+   "n": 10611,
    "erwartet": 8.1,
    "von": 5.0,
    "bis": 10.0,
-   "anteil_ab5": 0.884
+   "anteil_ab5": 0.885
   },
   "unterwegs|15|5-7|*": {
-   "n": 5536,
+   "n": 5575,
    "erwartet": 11.3,
    "von": 8.0,
-   "bis": 14.0,
+   "bis": 13.0,
    "anteil_ab5": 0.989
   },
   "unterwegs|15|>7|*": {
-   "n": 3216,
+   "n": 3225,
    "erwartet": 16.8,
    "von": 12.0,
    "bis": 20.0,
    "anteil_ab5": 0.999
   },
   "unterwegs|20|1-2|*": {
-   "n": 14575,
+   "n": 14676,
    "erwartet": 6.6,
    "von": 4.0,
    "bis": 9.0,
    "anteil_ab5": 0.692
   },
   "unterwegs|20|3-4|*": {
-   "n": 6781,
+   "n": 6822,
    "erwartet": 8.8,
    "von": 6.0,
    "bis": 11.0,
-   "anteil_ab5": 0.908
+   "anteil_ab5": 0.909
   },
   "unterwegs|20|5-7|*": {
-   "n": 3778,
+   "n": 3799,
    "erwartet": 12.0,
    "von": 9.0,
    "bis": 14.0,
    "anteil_ab5": 0.99
   },
   "unterwegs|20|>7|*": {
-   "n": 1975,
+   "n": 1979,
    "erwartet": 17.2,
    "von": 12.0,
    "bis": 21.0,
    "anteil_ab5": 0.997
   },
   "unterwegs|30|1-2|*": {
-   "n": 5855,
+   "n": 5879,
    "erwartet": 7.6,
    "von": 4.0,
    "bis": 10.0,
-   "anteil_ab5": 0.764
+   "anteil_ab5": 0.765
   },
   "unterwegs|30|3-4|*": {
-   "n": 2463,
+   "n": 2470,
    "erwartet": 10.2,
    "von": 6.0,
    "bis": 13.0,
    "anteil_ab5": 0.924
   },
   "unterwegs|30|5-7|*": {
-   "n": 1409,
+   "n": 1414,
    "erwartet": 14.1,
    "von": 10.0,
    "bis": 17.0,
@@ -2184,424 +2205,424 @@
    "anteil_ab5": 0.995
   },
   "start|0|*|*": {
-   "n": 13708,
-   "erwartet": 1.7,
+   "n": 14215,
+   "erwartet": 1.6,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.099
+   "anteil_ab5": 0.097
   },
   "start|0|*|1-3": {
-   "n": 7274,
+   "n": 7567,
    "erwartet": 1.4,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.074
+   "anteil_ab5": 0.072
   },
   "start|0|*|3-6": {
-   "n": 2631,
+   "n": 2668,
    "erwartet": 3.0,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.236
+   "anteil_ab5": 0.235
   },
   "start|0|*|<1": {
-   "n": 3347,
+   "n": 3515,
+   "erwartet": 0.9,
+   "von": 0.0,
+   "bis": 1.0,
+   "anteil_ab5": 0.023
+  },
+  "start|0|*|>6": {
+   "n": 428,
+   "erwartet": 3.5,
+   "von": 0.0,
+   "bis": 7.0,
+   "anteil_ab5": 0.292
+  },
+  "start|5|*|*": {
+   "n": 14215,
+   "erwartet": 1.6,
+   "von": 0.0,
+   "bis": 3.0,
+   "anteil_ab5": 0.097
+  },
+  "start|5|*|1-3": {
+   "n": 7575,
+   "erwartet": 1.4,
+   "von": 0.0,
+   "bis": 2.0,
+   "anteil_ab5": 0.07
+  },
+  "start|5|*|3-6": {
+   "n": 2660,
+   "erwartet": 3.1,
+   "von": 0.0,
+   "bis": 5.0,
+   "anteil_ab5": 0.244
+  },
+  "start|5|*|<1": {
+   "n": 3518,
    "erwartet": 0.9,
    "von": 0.0,
    "bis": 1.0,
    "anteil_ab5": 0.022
   },
-  "start|0|*|>6": {
-   "n": 420,
-   "erwartet": 3.5,
-   "von": 0.0,
-   "bis": 7.0,
-   "anteil_ab5": 0.295
-  },
-  "start|5|*|*": {
-   "n": 13708,
-   "erwartet": 1.7,
-   "von": 0.0,
-   "bis": 3.0,
-   "anteil_ab5": 0.099
-  },
-  "start|5|*|1-3": {
-   "n": 7277,
-   "erwartet": 1.4,
-   "von": 0.0,
-   "bis": 2.0,
-   "anteil_ab5": 0.071
-  },
-  "start|5|*|3-6": {
-   "n": 2620,
-   "erwartet": 3.1,
-   "von": 0.0,
-   "bis": 5.0,
-   "anteil_ab5": 0.245
-  },
-  "start|5|*|<1": {
-   "n": 3358,
-   "erwartet": 0.9,
-   "von": 0.0,
-   "bis": 1.0,
-   "anteil_ab5": 0.021
-  },
   "start|5|*|>6": {
-   "n": 409,
+   "n": 417,
    "erwartet": 3.7,
    "von": 0.0,
    "bis": 7.0,
-   "anteil_ab5": 0.308
+   "anteil_ab5": 0.305
   },
   "start|10|*|*": {
-   "n": 13708,
-   "erwartet": 1.7,
+   "n": 14215,
+   "erwartet": 1.6,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.099
+   "anteil_ab5": 0.097
   },
   "start|10|*|1-3": {
-   "n": 7270,
-   "erwartet": 1.5,
+   "n": 7562,
+   "erwartet": 1.4,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.074
+   "anteil_ab5": 0.073
   },
   "start|10|*|3-6": {
-   "n": 2543,
+   "n": 2582,
    "erwartet": 3.1,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.245
+   "anteil_ab5": 0.243
   },
   "start|10|*|<1": {
-   "n": 3420,
+   "n": 3586,
    "erwartet": 0.9,
    "von": 0.0,
    "bis": 1.0,
    "anteil_ab5": 0.022
   },
   "start|10|*|>6": {
-   "n": 395,
-   "erwartet": 3.6,
-   "von": 0.0,
-   "bis": 7.0,
-   "anteil_ab5": 0.304
-  },
-  "start|15|*|*": {
-   "n": 13708,
-   "erwartet": 1.7,
-   "von": 0.0,
-   "bis": 3.0,
-   "anteil_ab5": 0.099
-  },
-  "start|15|*|1-3": {
-   "n": 7298,
-   "erwartet": 1.5,
-   "von": 0.0,
-   "bis": 2.0,
-   "anteil_ab5": 0.075
-  },
-  "start|15|*|3-6": {
-   "n": 2510,
-   "erwartet": 3.1,
-   "von": 0.0,
-   "bis": 5.0,
-   "anteil_ab5": 0.247
-  },
-  "start|15|*|<1": {
-   "n": 3386,
-   "erwartet": 0.8,
-   "von": 0.0,
-   "bis": 1.0,
-   "anteil_ab5": 0.019
-  },
-  "start|15|*|>6": {
    "n": 403,
-   "erwartet": 3.7,
+   "erwartet": 3.6,
    "von": 0.0,
    "bis": 7.0,
    "anteil_ab5": 0.303
   },
-  "start|20|*|*": {
-   "n": 13708,
-   "erwartet": 1.7,
+  "start|15|*|*": {
+   "n": 14215,
+   "erwartet": 1.6,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.099
+   "anteil_ab5": 0.097
   },
-  "start|20|*|1-3": {
-   "n": 7272,
+  "start|15|*|1-3": {
+   "n": 7597,
    "erwartet": 1.5,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.077
+   "anteil_ab5": 0.074
+  },
+  "start|15|*|3-6": {
+   "n": 2550,
+   "erwartet": 3.1,
+   "von": 0.0,
+   "bis": 5.0,
+   "anteil_ab5": 0.245
+  },
+  "start|15|*|<1": {
+   "n": 3543,
+   "erwartet": 0.8,
+   "von": 0.0,
+   "bis": 1.0,
+   "anteil_ab5": 0.02
+  },
+  "start|15|*|>6": {
+   "n": 411,
+   "erwartet": 3.6,
+   "von": 0.0,
+   "bis": 7.0,
+   "anteil_ab5": 0.299
+  },
+  "start|20|*|*": {
+   "n": 14215,
+   "erwartet": 1.6,
+   "von": 0.0,
+   "bis": 3.0,
+   "anteil_ab5": 0.097
+  },
+  "start|20|*|1-3": {
+   "n": 7565,
+   "erwartet": 1.5,
+   "von": 0.0,
+   "bis": 2.0,
+   "anteil_ab5": 0.076
   },
   "start|20|*|3-6": {
-   "n": 2447,
+   "n": 2483,
    "erwartet": 3.0,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.241
+   "anteil_ab5": 0.238
   },
   "start|20|*|<1": {
-   "n": 3473,
+   "n": 3639,
    "erwartet": 0.9,
    "von": 0.0,
    "bis": 1.0,
-   "anteil_ab5": 0.021
+   "anteil_ab5": 0.022
   },
   "start|20|*|>6": {
-   "n": 405,
-   "erwartet": 3.9,
+   "n": 414,
+   "erwartet": 3.8,
    "von": 0.0,
    "bis": 7.0,
    "anteil_ab5": 0.319
   },
   "start|30|*|*": {
-   "n": 13708,
-   "erwartet": 1.7,
+   "n": 14215,
+   "erwartet": 1.6,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.099
+   "anteil_ab5": 0.097
   },
   "start|30|*|1-3": {
-   "n": 7229,
+   "n": 7517,
    "erwartet": 1.5,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.079
+   "anteil_ab5": 0.078
   },
   "start|30|*|3-6": {
-   "n": 2406,
+   "n": 2445,
    "erwartet": 2.9,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.235
+   "anteil_ab5": 0.233
   },
   "start|30|*|<1": {
-   "n": 3533,
+   "n": 3700,
    "erwartet": 0.9,
    "von": 0.0,
    "bis": 1.0,
    "anteil_ab5": 0.027
   },
   "start|30|*|>6": {
-   "n": 384,
-   "erwartet": 3.9,
+   "n": 393,
+   "erwartet": 3.8,
    "von": 0.0,
    "bis": 7.0,
    "anteil_ab5": 0.318
   },
   "unterwegs|0|*|*": {
-   "n": 318831,
+   "n": 326083,
    "erwartet": 3.5,
    "von": 0.0,
    "bis": 6.0,
-   "anteil_ab5": 0.272
+   "anteil_ab5": 0.268
   },
   "unterwegs|0|*|1-3": {
-   "n": 162490,
-   "erwartet": 2.8,
+   "n": 166626,
+   "erwartet": 2.7,
    "von": 0.0,
    "bis": 4.0,
-   "anteil_ab5": 0.195
+   "anteil_ab5": 0.193
   },
   "unterwegs|0|*|3-6": {
-   "n": 75066,
+   "n": 75699,
    "erwartet": 5.8,
    "von": 2.0,
    "bis": 9.0,
    "anteil_ab5": 0.543
   },
   "unterwegs|0|*|<1": {
-   "n": 66646,
+   "n": 68975,
    "erwartet": 1.2,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.042
+   "anteil_ab5": 0.041
   },
   "unterwegs|0|*|>6": {
-   "n": 14486,
+   "n": 14636,
    "erwartet": 10.8,
    "von": 4.0,
    "bis": 16.0,
    "anteil_ab5": 0.788
   },
   "unterwegs|5|*|*": {
-   "n": 318831,
+   "n": 326083,
    "erwartet": 3.5,
    "von": 0.0,
    "bis": 6.0,
-   "anteil_ab5": 0.272
+   "anteil_ab5": 0.268
   },
   "unterwegs|5|*|1-3": {
-   "n": 163048,
+   "n": 167203,
    "erwartet": 2.8,
    "von": 0.0,
-   "bis": 5.0,
-   "anteil_ab5": 0.201
+   "bis": 4.0,
+   "anteil_ab5": 0.199
   },
   "unterwegs|5|*|3-6": {
-   "n": 74582,
+   "n": 75212,
    "erwartet": 5.7,
    "von": 2.0,
    "bis": 9.0,
    "anteil_ab5": 0.53
   },
   "unterwegs|5|*|<1": {
-   "n": 66640,
+   "n": 68960,
    "erwartet": 1.3,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.05
+   "anteil_ab5": 0.049
   },
   "unterwegs|5|*|>6": {
-   "n": 14246,
+   "n": 14384,
    "erwartet": 10.3,
    "von": 4.0,
    "bis": 15.0,
    "anteil_ab5": 0.763
   },
   "unterwegs|10|*|*": {
-   "n": 318831,
+   "n": 326083,
    "erwartet": 3.5,
    "von": 0.0,
    "bis": 6.0,
-   "anteil_ab5": 0.272
+   "anteil_ab5": 0.268
   },
   "unterwegs|10|*|1-3": {
-   "n": 163174,
-   "erwartet": 2.9,
+   "n": 167336,
+   "erwartet": 2.8,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.208
+   "anteil_ab5": 0.206
   },
   "unterwegs|10|*|3-6": {
-   "n": 73737,
+   "n": 74361,
    "erwartet": 5.7,
    "von": 2.0,
    "bis": 9.0,
    "anteil_ab5": 0.519
   },
   "unterwegs|10|*|<1": {
-   "n": 67437,
+   "n": 69749,
    "erwartet": 1.4,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.059
+   "anteil_ab5": 0.058
   },
   "unterwegs|10|*|>6": {
-   "n": 13950,
-   "erwartet": 9.9,
+   "n": 14091,
+   "erwartet": 9.8,
    "von": 3.0,
    "bis": 15.0,
-   "anteil_ab5": 0.737
+   "anteil_ab5": 0.736
   },
   "unterwegs|15|*|*": {
-   "n": 318831,
+   "n": 326083,
    "erwartet": 3.5,
    "von": 0.0,
    "bis": 6.0,
-   "anteil_ab5": 0.272
+   "anteil_ab5": 0.268
   },
   "unterwegs|15|*|1-3": {
-   "n": 163422,
+   "n": 167601,
    "erwartet": 2.9,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.214
+   "anteil_ab5": 0.212
   },
   "unterwegs|15|*|3-6": {
-   "n": 73180,
+   "n": 73797,
    "erwartet": 5.6,
    "von": 1.0,
    "bis": 9.0,
    "anteil_ab5": 0.509
   },
   "unterwegs|15|*|<1": {
-   "n": 67760,
+   "n": 70065,
    "erwartet": 1.5,
    "von": 0.0,
    "bis": 2.0,
-   "anteil_ab5": 0.067
+   "anteil_ab5": 0.066
   },
   "unterwegs|15|*|>6": {
-   "n": 13688,
+   "n": 13820,
    "erwartet": 9.3,
    "von": 3.0,
-   "bis": 14.6,
-   "anteil_ab5": 0.71
+   "bis": 14.0,
+   "anteil_ab5": 0.708
   },
   "unterwegs|20|*|*": {
-   "n": 318831,
+   "n": 326083,
    "erwartet": 3.5,
    "von": 0.0,
    "bis": 6.0,
-   "anteil_ab5": 0.272
+   "anteil_ab5": 0.268
   },
   "unterwegs|20|*|1-3": {
-   "n": 163518,
-   "erwartet": 3.0,
+   "n": 167728,
+   "erwartet": 2.9,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.221
+   "anteil_ab5": 0.218
   },
   "unterwegs|20|*|3-6": {
-   "n": 72204,
+   "n": 72817,
    "erwartet": 5.6,
    "von": 1.0,
    "bis": 9.0,
    "anteil_ab5": 0.499
   },
   "unterwegs|20|*|<1": {
-   "n": 68469,
+   "n": 70735,
    "erwartet": 1.6,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.076
+   "anteil_ab5": 0.075
   },
   "unterwegs|20|*|>6": {
-   "n": 13489,
+   "n": 13623,
    "erwartet": 8.8,
    "von": 2.0,
    "bis": 14.0,
-   "anteil_ab5": 0.681
+   "anteil_ab5": 0.679
   },
   "unterwegs|30|*|*": {
-   "n": 318831,
+   "n": 326083,
    "erwartet": 3.5,
    "von": 0.0,
    "bis": 6.0,
-   "anteil_ab5": 0.272
+   "anteil_ab5": 0.268
   },
   "unterwegs|30|*|1-3": {
-   "n": 163708,
-   "erwartet": 3.1,
+   "n": 167926,
+   "erwartet": 3.0,
    "von": 0.0,
    "bis": 5.0,
-   "anteil_ab5": 0.231
+   "anteil_ab5": 0.228
   },
   "unterwegs|30|*|3-6": {
-   "n": 70745,
+   "n": 71343,
    "erwartet": 5.5,
    "von": 1.0,
    "bis": 9.0,
-   "anteil_ab5": 0.48
+   "anteil_ab5": 0.479
   },
   "unterwegs|30|*|<1": {
-   "n": 69311,
+   "n": 71570,
    "erwartet": 1.8,
    "von": 0.0,
    "bis": 3.0,
-   "anteil_ab5": 0.095
+   "anteil_ab5": 0.093
   },
   "unterwegs|30|*|>6": {
-   "n": 13107,
-   "erwartet": 7.9,
+   "n": 13233,
+   "erwartet": 7.8,
    "von": 2.0,
    "bis": 13.0,
-   "anteil_ab5": 0.624
+   "anteil_ab5": 0.622
   }
  }
 }
